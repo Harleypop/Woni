@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shark Downloader</title>
+<style>
+  :root {
+    --bg: #f4f4f7; --lateral: #ebebf0; --painel: #ffffff; --linha: #f7f7fa; --hover: #e9e9f1; --selecao: #dde8fd;
+    --borda: #dcdce4; --texto: #1c1c22; --suave: #6c6c78; --fraco: #9a9aa6;
+    --destaque: #1f6feb; --destaque-forte: #1a5fd0; --destaque-texto: #ffffff;
+    --ok: #1f9d55; --erro: #d93838; --aviso: #c27c0e; --trilho: #dedee8;
+    --sombra: 0 12px 40px rgba(20, 20, 40, .18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171b; --lateral: #1e1e23; --painel: #1b1b20; --linha: #222228; --hover: #2a2a31; --selecao: #1c2d4d;
+      --borda: #2d2d35; --texto: #e4e4ea; --suave: #9898a4; --fraco: #6b6b76;
+      --destaque: #2f7bf5; --destaque-forte: #4a8dff; --destaque-texto: #ffffff;
+      --ok: #45c07a; --erro: #ff6b6b; --aviso: #e3a33b; --trilho: #34343d;
+      --sombra: 0 12px 40px rgba(0, 0, 0, .55);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--texto);
+    font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    display: grid; grid-template-columns: 210px 1fr; grid-template-rows: 1fr auto; height: 100vh; overflow: hidden;
+    user-select: none;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { width: 16px; height: 16px; flex: none; }
+  input[type=text] { user-select: text; }
+
+  /* ---------- barra lateral */
+  aside { grid-row: 1 / 3; background: var(--lateral); border-right: 1px solid var(--borda); display: flex; flex-direction: column; padding: 12px 8px; gap: 2px; overflow-y: auto; }
+  .marca { display: flex; align-items: center; gap: 8px; padding: 4px 10px 14px; font-weight: 600; font-size: 14px; }
+  .marca svg { width: 22px; height: 22px; color: var(--destaque); }
+  .cat { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; background: none; text-align: left; padding: 6px 10px; border-radius: 6px; color: var(--suave); }
+  .cat:hover { background: var(--hover); color: var(--texto); }
+  .cat[aria-current="true"] { background: var(--hover); color: var(--texto); font-weight: 600; }
+  .cat.sub { padding-left: 30px; }
+  .cat .n { margin-left: auto; font-size: 11px; color: var(--fraco); font-weight: 400; }
+  .sep { height: 1px; background: var(--borda); margin: 8px 6px; }
+
+  /* ---------- área principal */
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .ferramentas { display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--borda); background: var(--painel); }
+  .adicionar {
+    display: flex; align-items: center; gap: 8px; border: 1px solid var(--borda); background: var(--linha);
+    border-radius: 8px; padding: 5px 6px 5px 12px; margin-right: 10px;
+  }
+  .adicionar:hover { border-color: var(--destaque); }
+  .adicionar .mais { width: 24px; height: 24px; border-radius: 6px; background: var(--destaque); color: var(--destaque-texto); display: grid; place-items: center; }
+  .ferr { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 4px 9px; border-radius: 6px; font-size: 11.5px; color: var(--texto); min-width: 62px; }
+  .ferr:hover:not(:disabled) { background: var(--hover); }
+  .ferr:disabled { color: var(--fraco); cursor: default; }
+  .ferr svg { width: 17px; height: 17px; }
+  .busca { margin-left: auto; position: relative; }
+  .busca input { width: 220px; height: 32px; border: 1px solid var(--borda); border-radius: 8px; background: var(--linha); padding: 0 10px 0 32px; outline: none; }
+  .busca input:focus { border-color: var(--destaque); }
+  .busca svg { position: absolute; left: 10px; top: 8px; color: var(--fraco); }
+
+  /* ---------- tabela */
+  .tabela-wrap { flex: 1; overflow: auto; background: var(--painel); }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead th {
+    position: sticky; top: 0; z-index: 1; background: var(--painel); text-align: left; font-weight: 400; color: var(--suave);
+    padding: 8px 10px; border-bottom: 1px solid var(--borda); white-space: nowrap; font-size: 12px;
+  }
+  th.chk, td.chk { width: 38px; text-align: center; padding-left: 12px; }
+  th.c-tam { width: 92px; } th.c-st { width: 190px; } th.c-vel { width: 100px; } th.c-eta { width: 110px; } th.c-add { width: 130px; }
+  tbody tr { border-bottom: 1px solid var(--borda); }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.sel { background: var(--selecao); }
+  td { padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  td.c-tam, td.c-vel, td.c-eta, td.c-add { color: var(--suave); font-variant-numeric: tabular-nums; }
+  .nome { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .nome .ico { width: 28px; height: 28px; border-radius: 6px; background: var(--linha); border: 1px solid var(--borda); display: grid; place-items: center; color: var(--suave); flex: none; }
+  .nome .txt { min-width: 0; }
+  .nome .t { overflow: hidden; text-overflow: ellipsis; }
+  .nome .s { font-size: 11px; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; }
+  tr.erro .nome .s { color: var(--erro); }
+  .st { font-size: 12px; }
+  .st .rot { display: flex; justify-content: space-between; gap: 8px; }
+  .barra { height: 3px; border-radius: 2px; background: var(--trilho); margin-top: 4px; overflow: hidden; }
+  .barra div { height: 100%; background: var(--destaque); transition: width .4s; }
+  .st.ok { color: var(--ok); } .st.erro { color: var(--erro); } .st.parado { color: var(--aviso); } .st.fila { color: var(--suave); }
+  input[type=checkbox] { accent-color: var(--destaque); width: 14px; height: 14px; cursor: pointer; margin: 0; }
+  .vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--suave); padding: 80px 20px; text-align: center; }
+  .vazio[hidden] { display: none; }
+  .vazio svg { width: 40px; height: 40px; color: var(--fraco); }
+  .vazio kbd { border: 1px solid var(--borda); border-radius: 4px; padding: 1px 5px; font: 11px ui-monospace, Consolas, monospace; }
+
+  footer { grid-column: 2; display: flex; gap: 16px; align-items: center; padding: 4px 14px; border-top: 1px solid var(--borda); background: var(--lateral); color: var(--suave); font-size: 11.5px; }
+  footer .dir { margin-left: auto; }
+
+  /* ---------- janelas (adicionar / ajustes) */
+  .fundo { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 10; padding: 16px; }
+  .fundo[hidden] { display: none; }
+  .janela { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; box-shadow: var(--sombra); width: 560px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+  .janela header { display: flex; align-items: center; padding: 14px 16px 10px; font-weight: 600; font-size: 14px; }
+  .janela header button { margin-left: auto; border: 0; background: none; color: var(--suave); width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
+  .janela header button:hover { background: var(--hover); color: var(--texto); }
+  .janela .corpo { padding: 4px 16px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  .janela .acoes { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--borda); }
+  .linha { display: flex; gap: 8px; }
+  .campo { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--linha); outline: none; }
+  .campo:focus { border-color: var(--destaque); }
+  .botao { height: 34px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 8px; background: var(--linha); white-space: nowrap; }
+  .botao:hover:not(:disabled) { border-color: var(--suave); }
+  .botao.primario { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); font-weight: 600; }
+  .botao.primario:hover:not(:disabled) { background: var(--destaque-forte); border-color: var(--destaque-forte); }
+  .botao:disabled { opacity: .5; cursor: default; }
+  .rotulo { display: block; color: var(--suave); font-size: 12px; margin-bottom: 6px; }
+  .dica { color: var(--fraco); font-size: 11.5px; margin-top: 5px; }
+  .aviso-txt { color: var(--erro); }
+  .segmentado { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; background: var(--linha); }
+  .segmentado button { border: 0; border-right: 1px solid var(--borda); background: none; padding: 6px 11px; color: var(--suave); }
+  .segmentado button:last-child { border-right: 0; }
+  .segmentado button:hover { color: var(--texto); }
+  .segmentado button[aria-pressed="true"] { background: var(--destaque); color: var(--destaque-texto); }
+  .abas { display: flex; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--borda); }
+  .abas button { border: 0; background: none; padding: 8px 12px; color: var(--suave); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .abas button[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--destaque); }
+  .grupo[hidden] { display: none; }
+  .grupo { display: flex; flex-direction: column; gap: 16px; }
+  .info-ytdlp { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--borda); }
+
+  #toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: var(--texto); color: var(--bg); padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 80vw; z-index: 20; }
+  #toast.visivel { opacity: 1; }
+
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; }
+    aside { display: none; }
+    footer { grid-column: 1; }
+    th.c-vel, td.c-vel, th.c-add, td.c-add, th.c-tam, td.c-tam { display: none; }
+    .ferr span { display: none; } .ferr { min-width: 0; }
+    .busca input { width: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6m0-6 6 6"/></symbol>
+    <symbol id="i-gif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-todos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-andamento" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-erro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h0"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-parar-todos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="7" width="11" height="11" rx="1.5"/><path d="M9 4h9a2 2 0 0 1 2 2v9"/></symbol>
+    <symbol id="i-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></symbol>
+    <symbol id="i-limpar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
+  </defs>
+</svg>
+
+<aside>
+  <div class="marca">
+    <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M6 22Q14 18 19 5Q17 14 25 22Z"/><rect x="4" y="21.5" width="24" height="2.5" rx="1.25"/></svg>
+    Shark Downloader
+  </div>
+  <button class="cat" data-filtro="todos" aria-current="true"><svg><use href="#i-todos"/></svg>Todos<span class="n"></span></button>
+  <button class="cat sub" data-filtro="video"><svg><use href="#i-video"/></svg>Vídeo<span class="n"></span></button>
+  <button class="cat sub" data-filtro="audio"><svg><use href="#i-audio"/></svg>Áudio<span class="n"></span></button>
+  <button class="cat sub" data-filtro="mudo"><svg><use href="#i-mudo"/></svg>Mudo<span class="n"></span></button>
+  <button class="cat sub" data-filtro="gif"><svg><use href="#i-gif"/></svg>GIF<span class="n"></span></button>
+  <div class="sep"></div>
+  <button class="cat" data-filtro="andamento"><svg><use href="#i-andamento"/></svg>Em andamento<span class="n"></span></button>
+  <button class="cat" data-filtro="concluidos"><svg><use href="#i-ok"/></svg>Concluídos<span class="n"></span></button>
+  <button class="cat" data-filtro="erros"><svg><use href="#i-erro"/></svg>Com erro<span class="n"></span></button>
+</aside>
+
+<main>
+  <div class="ferramentas">
+    <button class="adicionar" id="b-adicionar" title="Adicionar link (Ctrl+N)">
+      <svg><use href="#i-link"/></svg>Adicionar link<span class="mais"><svg><use href="#i-mais"/></svg></span>
+    </button>
+    <button class="ferr" id="b-parar" disabled><svg><use href="#i-parar"/></svg><span>Parar</span></button>
+    <button class="ferr" id="b-parar-todos" disabled><svg><use href="#i-parar-todos"/></svg><span>Parar todos</span></button>
+    <button class="ferr" id="b-pasta"><svg><use href="#i-pasta"/></svg><span>Abrir pasta</span></button>
+    <button class="ferr" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg><span>Remover</span></button>
+    <button class="ferr" id="b-ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
+    <label class="busca"><svg><use href="#i-busca"/></svg><input type="text" id="busca" placeholder="Buscar na lista" spellcheck="false"></label>
+  </div>
+  <div class="tabela-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="chk"><input type="checkbox" id="sel-todos" title="Selecionar todos"></th>
+          <th>Nome</th><th class="c-tam">Tamanho</th><th class="c-st">Status</th>
+          <th class="c-vel">Velocidade</th><th class="c-eta">Tempo restante</th><th class="c-add">Adicionado</th>
+        </tr>
+      </thead>
+      <tbody id="lista"></tbody>
+    </table>
+    <div class="vazio" id="vazio">
+      <svg><use href="#i-baixar"/></svg>
+      <div>Nenhum download ainda.</div>
+      <div>Clique em <b>Adicionar link</b> ou aperte <kbd>Ctrl</kbd>+<kbd>V</kbd> aqui com um link copiado.</div>
+    </div>
+  </div>
+</main>
+<footer>
+  <span id="rodape-contagem">0 itens</span>
+  <span id="rodape-vel"></span>
+  <span class="dir" id="rodape-versao"></span>
+</footer>
+
+<!-- janela: adicionar link -->
+<div class="fundo" id="j-adicionar" hidden>
+  <form class="janela" id="form-adicionar">
+    <header>Adicionar link<button type="button" data-fechar title="Fechar"><svg><use href="#i-fechar"/></svg></button></header>
+    <div class="corpo">
+      <div>
+        <span class="rotulo">Link</span>
+        <div class="linha">
+          <input class="campo" id="url" type="text" placeholder="cole o link aqui" autocomplete="off" spellcheck="false">
+          <button class="botao" type="button" id="colar">Colar</button>
+        </div>
+        <div class="dica">YouTube, Instagram, TikTok, X, Pinterest e muitos outros sites.</div>
+      </div>
+      <div>
+        <span class="rotulo">Modo</span>
+        <div class="segmentado" data-chave="modo">
+          <button type="button" data-valor="auto">Auto (vídeo + áudio)</button>
+          <button type="button" data-valor="audio">Áudio (só o som)</button>
+          <button type="button" data-valor="mudo">Mudo (vídeo sem som)</button>
+        </div>
+      </div>
+      <div class="dica" id="resumo-ajustes"></div>
+    </div>
+    <div class="acoes">
+      <button class="botao" type="button" data-fechar>Cancelar</button>
+      <button class="botao primario" type="submit">Baixar</button>
+    </div>
+  </form>
+</div>
+
+<!-- janela: ajustes -->
+<div class="fundo" id="j-ajustes" hidden>
+  <div class="janela">
+    <header>Ajustes<button type="button" data-fechar title="Fechar"><svg><use href="#i-fechar"/></svg></button></header>
+    <div class="abas" id="abas" role="tablist">
+      <button type="button" data-aba="video" aria-selected="true">Vídeo</button>
+      <button type="button" data-aba="audio">Áudio</button>
+      <button type="button" data-aba="outros">Outros</button>
+    </div>
+    <div class="corpo" style="padding-top:16px">
+      <div class="grupo" data-grupo="video">
+        <div>
+          <span class="rotulo">Qualidade</span>
+          <div class="segmentado" data-chave="qualidade">
+            <button data-valor="max">máx</button><button data-valor="8k">8K</button><button data-valor="4k">4K</button>
+            <button data-valor="1440">1440p</button><button data-valor="1080">1080p</button><button data-valor="720">720p</button>
+            <button data-valor="480">480p</button><button data-valor="360">360p</button><button data-valor="240">240p</button>
+            <button data-valor="144">144p</button>
+          </div>
+          <div class="dica">Se não existir, pega a mais próxima abaixo.</div>
+        </div>
+        <div>
+          <span class="rotulo">Codec preferido</span>
+          <div class="segmentado" data-chave="codec">
+            <button data-valor="h264">h264</button><button data-valor="av1">av1</button><button data-valor="vp9">vp9</button>
+          </div>
+          <div class="dica">h264 toca em qualquer lugar; av1 e vp9 costumam ter mais qualidade por MB.</div>
+        </div>
+        <div>
+          <span class="rotulo">Formato do arquivo</span>
+          <div class="segmentado" data-chave="formato">
+            <button data-valor="auto">auto</button><button data-valor="mp4">mp4</button>
+            <button data-valor="webm">webm</button><button data-valor="mkv">mkv</button>
+          </div>
+          <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="audio" hidden>
+        <div>
+          <span class="rotulo">Formato</span>
+          <div class="segmentado" data-chave="audioFormato">
+            <button data-valor="melhor">melhor</button><button data-valor="mp3">mp3</button><button data-valor="ogg">ogg</button>
+            <button data-valor="wav">wav</button><button data-valor="opus">opus</button><button data-valor="m4a">m4a</button>
+          </div>
+          <div class="dica">"melhor" salva o áudio original, sem reconverter.</div>
+        </div>
+        <div>
+          <span class="rotulo">Bitrate</span>
+          <div class="segmentado" data-chave="bitrate">
+            <button data-valor="320">320k</button><button data-valor="256">256k</button><button data-valor="128">128k</button>
+            <button data-valor="96">96k</button><button data-valor="64">64k</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo" data-grupo="outros" hidden>
+        <div>
+          <span class="rotulo">Pasta de destino</span>
+          <div class="linha">
+            <input class="campo" id="pasta" type="text" spellcheck="false">
+            <button class="botao" type="button" id="escolher-pasta">Escolher</button>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo">GIFs do Twitter/X</span>
+          <div class="segmentado" data-chave="gif">
+            <button data-valor="true">converter em .gif</button><button data-valor="false">manter vídeo</button>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo">Playlist</span>
+          <div class="segmentado" data-chave="playlist">
+            <button data-valor="false">só o vídeo do link</button><button data-valor="true">baixar a playlist inteira</button>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo">Cookies do navegador</span>
+          <div class="segmentado" data-chave="cookies">
+            <button data-valor="">não usar</button><button data-valor="chrome">chrome</button><button data-valor="edge">edge</button>
+            <button data-valor="firefox">firefox</button><button data-valor="brave">brave</button><button data-valor="opera">opera</button>
+          </div>
+          <div class="dica">Para posts privados ou com login. Feche o navegador escolhido antes de baixar.</div>
+        </div>
+        <div class="info-ytdlp">
+          <div class="dica" id="versao" style="margin:0">yt-dlp …</div>
+          <div class="dica aviso-txt" id="sem-ffmpeg" style="margin:0" hidden>ffmpeg.exe / ffprobe.exe não encontrados ao lado do programa: juntar, converter e o modo mudo não vão funcionar.</div>
+          <div class="linha">
+            <button class="botao" type="button" id="atualizar">Atualizar yt-dlp</button>
+            <button class="botao" type="button" id="restaurar">Restaurar padrões</button>
+          </div>
+          <div class="dica" style="margin:0">Os sites mudam com frequência. Se um link parar de funcionar, clique em "Atualizar yt-dlp" e reabra o programa.</div>
+        </div>
+      </div>
+    </div>
+    <div class="acoes"><button class="botao primario" type="button" data-fechar>Pronto</button></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+const PADRAO = {
+  modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
+  audioFormato: "mp3", bitrate: "320", pasta: "", gif: true, playlist: false, cookies: ""
+};
+const CHAVE = "shark-downloader:ajustes";
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+let ajustes = carregar();
+let info = {};
+let tarefas = [];
+let filtro = "todos";
+const selecionados = new Set();
+
+function carregar() {
+  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || "{}")); }
+  catch { return Object.assign({}, PADRAO); }
+}
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(ajustes)); } catch {} }
+function toast(msg, ms = 2600) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("visivel");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("visivel"), ms);
+}
+async function api(rota, dados) {
+  const op = dados === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) };
+  const r = await fetch(rota, op);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || ("erro " + r.status));
+  return j;
+}
+
+// ---------- ajustes (botões segmentados)
+function decodificar(v) { return v === "true" ? true : v === "false" ? false : v; }
+const NOMES_Q = { max: "máx", "8k": "8K", "4k": "4K" };
+function resumo() {
+  if (ajustes.modo === "audio")
+    return `Áudio: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
+  const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
+  return `Vídeo: ${q}, ${ajustes.codec}, formato ${ajustes.formato}.`;
+}
+function pintar() {
+  $$(".segmentado[data-chave]").forEach(g => {
+    const atual = String(ajustes[g.dataset.chave]);
+    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === atual)));
+  });
+  $("#pasta").value = ajustes.pasta || info.pastaPadrao || "";
+  $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
+  $("#resumo-ajustes").textContent = resumo() + " Mude em Ajustes.";
+}
+$$(".segmentado[data-chave]").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button[data-valor]"); if (!b) return;
+  ajustes[g.dataset.chave] = decodificar(b.dataset.valor); salvar(); pintar();
+}));
+$("#pasta").addEventListener("change", e => {
+  const v = e.target.value.trim(); ajustes.pasta = v === info.pastaPadrao ? "" : v; salvar();
+});
+$("#abas").addEventListener("click", e => {
+  const b = e.target.closest("button[data-aba]"); if (!b) return;
+  $$("#abas button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  $$(".grupo").forEach(g => g.hidden = g.dataset.grupo !== b.dataset.aba);
+});
+
+// ---------- janelas
+function abrir(id) { $(id).hidden = false; }
+function fechar(id) { $(id).hidden = true; }
+$$(".fundo").forEach(f => {
+  f.addEventListener("click", e => { if (e.target === f || e.target.closest("[data-fechar]")) f.hidden = true; });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") $$(".fundo").forEach(f => f.hidden = true);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); abrirAdicionar(); }
+});
+function abrirAdicionar(url) {
+  pintar(); abrir("#j-adicionar");
+  if (url != null) $("#url").value = url;
+  setTimeout(() => $("#url").focus(), 0);
+}
+// Ctrl+V fora de um campo abre "Adicionar link" já com o link.
+document.addEventListener("paste", e => {
+  if (e.target.closest("input")) return;
+  const t = (e.clipboardData && e.clipboardData.getData("text") || "").trim();
+  if (/^https?:\/\//i.test(t)) { e.preventDefault(); abrirAdicionar(t); }
+});
+
+// ---------- ações
+$("#b-adicionar").onclick = () => abrirAdicionar();
+$("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); };
+$("#form-adicionar").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("#url").value.trim();
+  if (!url) { toast("Cole um link primeiro"); return; }
+  try {
+    const { modo, ...resto } = ajustes;
+    await api("/api/baixar", { url, modo, ajustes: resto });
+    $("#url").value = ""; fechar("#j-adicionar"); atualizarLista();
+  } catch (err) { toast(err.message, 4000); }
+});
+$("#colar").onclick = async () => {
+  let texto = "";
+  const pelaJanela = async () => { try { texto = (await api("/api/colar", {})).texto || ""; } catch {} };
+  const peloNavegador = async () => { try { texto = await navigator.clipboard.readText(); } catch {} };
+  // Na janela do programa lê direto do Windows (sem pedido de permissão); no navegador, usa a API dele.
+  if (info.nativo) { await pelaJanela(); if (!texto) await peloNavegador(); }
+  else { await peloNavegador(); if (!texto) await pelaJanela(); }
+  texto = texto.trim();
+  if (!texto) { toast("Área de transferência vazia"); return; }
+  $("#url").value = texto; $("#url").focus();
+};
+$("#b-pasta").onclick = () => {
+  const t = tarefas.find(t => selecionados.has(t.id) && t.pasta);
+  api("/api/abrir-pasta", { pasta: t ? t.pasta : ajustes.pasta }).catch(err => toast(err.message));
+};
+$("#b-parar").onclick = () => api("/api/parar", { ids: [...selecionados] }).then(atualizarLista);
+$("#b-parar-todos").onclick = () => api("/api/parar", {}).then(atualizarLista);
+$("#b-remover").onclick = async () => {
+  await api("/api/remover", { ids: [...selecionados] });
+  selecionados.clear(); atualizarLista();
+};
+$("#escolher-pasta").onclick = async () => {
+  if (!info.nativo) { $("#pasta").focus(); toast("Digite o caminho da pasta"); return; }
+  try {
+    const r = await api("/api/escolher-pasta", { pasta: ajustes.pasta });
+    if (r.pasta) { ajustes.pasta = r.pasta; salvar(); pintar(); }
+  } catch (err) { toast(err.message); }
+};
+$("#restaurar").onclick = () => { const modo = ajustes.modo; ajustes = Object.assign({}, PADRAO, { modo }); salvar(); pintar(); toast("Ajustes restaurados"); };
+$("#atualizar").onclick = async () => {
+  const b = $("#atualizar"); b.disabled = true; b.textContent = "Atualizando…";
+  try { const r = await api("/api/atualizar", {}); toast(r.mensagem, 6000); }
+  catch (err) { toast(err.message, 5000); }
+  b.disabled = false; b.textContent = "Atualizar yt-dlp";
+};
+
+// ---------- filtros
+const ATIVOS = new Set(["fila", "baixando", "processando"]);
+function tipo(t) {
+  if (t.arquivos.some(a => /\.gif$/i.test(a))) return "gif";
+  return t.modo === "auto" ? "video" : t.modo;
+}
+const FILTROS = {
+  todos: () => true,
+  video: t => tipo(t) === "video", audio: t => tipo(t) === "audio",
+  mudo: t => tipo(t) === "mudo", gif: t => tipo(t) === "gif",
+  andamento: t => ATIVOS.has(t.estado), concluidos: t => t.estado === "ok",
+  erros: t => t.estado === "erro" || t.estado === "parado",
+};
+$$(".cat").forEach(b => b.onclick = () => {
+  filtro = b.dataset.filtro;
+  $$(".cat").forEach(x => x.setAttribute("aria-current", String(x === b)));
+  desenhar();
+});
+$("#busca").addEventListener("input", () => desenhar());
+
+// ---------- formatação
+function bytes(b, sufixo = "") {
+  if (!b) return "";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(i > 1 ? 2 : i ? 1 : 0) + " " + u[i] + sufixo;
+}
+function tempo(s) {
+  if (s == null) return "";
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  if (h) return `${h} h ${m} min`;
+  if (m) return `${m} min ${ss} s`;
+  return `${ss} s`;
+}
+function atras(ts) {
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  if (s < 60) return `${Math.floor(s)} segundos atrás`;
+  if (s < 3600) { const m = Math.floor(s / 60); return m === 1 ? "1 minuto atrás" : `${m} minutos atrás`; }
+  if (s < 86400) { const h = Math.floor(s / 3600); return h === 1 ? "1 hora atrás" : `${h} horas atrás`; }
+  return new Date(ts * 1000).toLocaleDateString("pt-BR");
+}
+function site(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }
+const NOMES_MODO = { auto: "auto", audio: "áudio", mudo: "mudo" };
+const ICONES = { video: "#i-video", audio: "#i-audio", mudo: "#i-mudo", gif: "#i-gif" };
+
+// ---------- tabela
+function el(tag, cls, texto) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+function icone(href) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  u.setAttribute("href", href); s.append(u); return s;
+}
+function celulaStatus(t) {
+  const d = el("div", "st " + t.estado);
+  const rot = el("div", "rot");
+  if (t.estado === "ok") rot.append(el("span", "", "Concluído"));
+  else if (t.estado === "erro") rot.append(el("span", "", "Erro"));
+  else if (t.estado === "parado") rot.append(el("span", "", "Parado"));
+  else if (t.estado === "fila") rot.append(el("span", "", "Na fila"));
+  else if (t.estado === "processando") rot.append(el("span", "", "Processando…"));
+  else {
+    rot.append(el("span", "", `${t.porcentagem.toFixed(0)}% Baixando`));
+    if (t.parte) rot.append(el("span", "", t.parte));
+  }
+  d.append(rot);
+  if (ATIVOS.has(t.estado)) {
+    const b = el("div", "barra"), f = el("div");
+    f.style.width = (t.estado === "processando" ? 100 : t.porcentagem) + "%";
+    b.append(f); d.append(b);
+  }
+  return d;
+}
+function desenhar() {
+  const termo = $("#busca").value.trim().toLowerCase();
+  const visiveis = tarefas.filter(FILTROS[filtro]).filter(t =>
+    !termo || (t.titulo + " " + t.url + " " + t.arquivos.join(" ")).toLowerCase().includes(termo));
+  const tb = $("#lista"); tb.replaceChildren();
+  for (const t of visiveis) {
+    const tr = el("tr", t.estado + (selecionados.has(t.id) ? " sel" : ""));
+    tr.dataset.id = t.id;
+    const chk = el("td", "chk"); const cb = el("input"); cb.type = "checkbox"; cb.checked = selecionados.has(t.id);
+    chk.append(cb);
+
+    const nome = el("td"); const n = el("div", "nome");
+    const ic = el("span", "ico"); ic.append(icone(ICONES[tipo(t)]));
+    const txt = el("div", "txt");
+    const titulo = t.arquivos.length ? t.arquivos.join(", ") : t.titulo;
+    txt.append(el("div", "t", titulo));
+    const sub = t.estado === "erro" ? t.erro : `${NOMES_MODO[t.modo]} · ${site(t.url)}`;
+    txt.append(el("div", "s", sub));
+    n.append(ic, txt); nome.append(n);
+    nome.title = t.estado === "erro" ? t.erro : titulo + "\n" + t.url;
+
+    const ativo = t.estado === "baixando";
+    tr.append(chk, nome,
+      el("td", "c-tam", bytes(t.tamanho)),
+      (() => { const c = el("td", "c-st"); c.append(celulaStatus(t)); return c; })(),
+      el("td", "c-vel", ativo ? bytes(t.velocidade, "/s") : ""),
+      el("td", "c-eta", ativo ? tempo(t.eta) : ""),
+      el("td", "c-add", atras(t.criado)));
+    tb.append(tr);
+  }
+  $("#vazio").hidden = tarefas.length > 0;
+  contadores(visiveis);
+}
+function contadores(visiveis) {
+  $$(".cat").forEach(b => {
+    const n = tarefas.filter(FILTROS[b.dataset.filtro]).length;
+    b.querySelector(".n").textContent = n || "";
+  });
+  for (const id of [...selecionados]) if (!tarefas.some(t => t.id === id)) selecionados.delete(id);
+  const sel = tarefas.filter(t => selecionados.has(t.id));
+  $("#b-parar").disabled = !sel.some(t => ATIVOS.has(t.estado));
+  $("#b-parar-todos").disabled = !tarefas.some(t => ATIVOS.has(t.estado));
+  $("#b-remover").disabled = !sel.some(t => !ATIVOS.has(t.estado));
+  const todos = $("#sel-todos");
+  todos.checked = visiveis.length > 0 && visiveis.every(t => selecionados.has(t.id));
+  todos.indeterminate = !todos.checked && visiveis.some(t => selecionados.has(t.id));
+  const baixando = tarefas.filter(t => t.estado === "baixando");
+  $("#rodape-contagem").textContent =
+    `${tarefas.length} ${tarefas.length === 1 ? "item" : "itens"}` +
+    (sel.length ? ` · ${sel.length} selecionado${sel.length > 1 ? "s" : ""}` : "") +
+    (baixando.length ? ` · ${baixando.length} baixando` : "");
+  const vel = baixando.reduce((s, t) => s + (t.velocidade || 0), 0);
+  $("#rodape-vel").textContent = vel ? "↓ " + bytes(vel, "/s") : "";
+}
+$("#lista").addEventListener("click", e => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  const id = tr.dataset.id;
+  if (e.target.type === "checkbox" || e.ctrlKey || e.metaKey) {
+    selecionados.has(id) ? selecionados.delete(id) : selecionados.add(id);
+  } else {
+    selecionados.clear(); selecionados.add(id);
+  }
+  desenhar();
+});
+$("#lista").addEventListener("dblclick", e => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  const t = tarefas.find(x => x.id === tr.dataset.id);
+  if (t && t.pasta) api("/api/abrir-pasta", { pasta: t.pasta }).catch(err => toast(err.message));
+});
+$("#sel-todos").addEventListener("change", e => {
+  const visiveis = tarefas.filter(FILTROS[filtro]);
+  visiveis.forEach(t => e.target.checked ? selecionados.add(t.id) : selecionados.delete(t.id));
+  desenhar();
+});
+
+let ultimo = "";
+async function atualizarLista() {
+  try {
+    tarefas = await api("/api/tarefas");
+    const s = JSON.stringify(tarefas);
+    if (s !== ultimo) { ultimo = s; desenhar(); }
+  } catch {}
+}
+setInterval(atualizarLista, 600);
+setInterval(desenhar, 15000); // atualiza o "x segundos atrás"
+
+api("/api/info").then(i => {
+  info = i;
+  $("#versao").textContent = `yt-dlp ${i.ytdlp} (${i.origem})`;
+  $("#rodape-versao").textContent = `yt-dlp ${i.ytdlp}`;
+  $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;
+  pintar();
+}).catch(() => {});
+pintar(); desenhar(); atualizarLista();
+</script>
+</body>
+</html>

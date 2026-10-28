@@ -1,0 +1,72 @@
+# Shark Downloader
+
+Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
+
+## Arquivos
+
+| arquivo | o que é |
+|---|---|
+| `baixador.py` | o programa: servidor local, lógica do yt-dlp e a janela (pywebview) |
+| `index.html` | a interface (tela principal e ajustes) |
+| `build.bat` | gera `Baixador.exe` e o pacote `.rar` para distribuir |
+| `requirements.txt` | dependências do Python |
+| `icone.ico` | ícone do .exe |
+
+## Gerar o .exe (no Windows)
+
+1. Instale o Python 3.10 ou mais novo em python.org, marcando **"Add python.exe to PATH"**.
+2. Copie esta pasta para o PC e dê dois cliques em **`build.bat`**.
+
+O script faz tudo sozinho:
+
+1. instala/atualiza `yt-dlp[default]`, `pywebview` e `pyinstaller`;
+2. gera `Baixador.exe` com PyInstaller (`--onefile --windowed`, `index.html` via `--add-data` com caminho absoluto, `--collect-submodules yt_dlp`);
+3. baixa o ffmpeg **essentials** (gyan.dev) e copia `ffmpeg.exe` e `ffprobe.exe` para `ffmpeg\`;
+4. baixa o `deno.exe` (o YouTube hoje exige um runtime de JavaScript, sem ele muitos vídeos falham ou vêm só em baixa qualidade);
+5. monta `dist\Shark Downloader\` (Baixador.exe + ffmpeg.exe + ffprobe.exe + deno.exe) e compacta em `dist\Shark Downloader.rar`. Sem o WinRAR instalado, gera `.zip` no lugar.
+
+Para não incluir o deno (pacote ~40 MB menor, mas o YouTube pode falhar): `build.bat sem-deno`.
+
+Se quiser usar arquivos seus do ffmpeg ou do deno, coloque-os na pasta `ffmpeg\` antes de rodar o script: ele só baixa o que estiver faltando.
+
+A janela usa o WebView2, que já vem no Windows 10 e 11.
+
+## Testar sem gerar o .exe
+
+```
+pip install -r requirements.txt
+python baixador.py            :: abre a janela
+python baixador.py --server   :: só o servidor, abra http://127.0.0.1:8765 no navegador
+```
+
+`--port 9000` muda a porta do modo `--server`.
+
+## Quando um site parar de funcionar
+
+O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica congelado na versão do build. Há dois caminhos:
+
+- **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
+- **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
+
+## Como funciona
+
+- O backend é um `ThreadingHTTPServer` em `127.0.0.1`, numa porta livre (porta 0), numa thread. A janela do pywebview aponta para ele.
+- Só aceita POST com header `Origin` igual ao próprio endereço.
+- Até 3 downloads ao mesmo tempo. A interface consulta o progresso a cada 600 ms.
+- No .exe, `index.html` é lido de `sys._MEIPASS` e a pasta do .exe entra no PATH, para achar ffmpeg, ffprobe e deno.
+- Todos os subprocessos (inclusive os que o yt-dlp abre) usam `CREATE_NO_WINDOW`, sem janela preta piscando.
+- Ajustes ficam no `localStorage` da janela.
+
+### Modos
+
+| modo | yt-dlp |
+|---|---|
+| auto | `bv*+ba/b`, `merge_output_format` `mp4/mkv` (ou o formato escolhido + `FFmpegVideoRemuxer`) |
+| áudio | `ba/b` + `FFmpegExtractAudio` (ogg → vorbis, "melhor" = sem reconverter), qualidade = bitrate |
+| mudo | `bv*/b` e depois `ffmpeg -c copy -an`; o arquivo leva " (mudo)" no nome |
+
+`format_sort`: `res:<altura>` (exceto em "máx") + `vcodec:h264|av01|vp9`, e `acodec:aac` com h264. webm + h264 vira vp9.
+
+GIF do X: se o site for Twitter/X, o vídeo não tiver áudio e durar menos de 60 s, vira `.gif` (palettegen/paletteuse, 15 fps, largura máx. 480).
+
+Nome do arquivo: `%(title).150B [%(id)s].%(ext)s`, com `windowsfilenames`.
