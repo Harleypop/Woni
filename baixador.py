@@ -770,7 +770,8 @@ def main():
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
     JANELA = webview.create_window(APP_NOME, url, width=920, height=680, min_size=(640, 480),
                                    background_color="#111111")
-    webview.start()
+    # Sem isso o pywebview abre em modo privado e os ajustes (localStorage) somem ao fechar.
+    webview.start(private_mode=False, storage_path=os.path.join(PASTA_DADOS, "janela"))
 
 
 if __name__ == "__main__":
