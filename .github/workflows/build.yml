@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -54,8 +57,19 @@ jobs:
           Copy-Item baixados\deno\deno.exe $pacote
           Get-ChildItem $pacote
 
-      - name: Publicar
+      - name: Publicar (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: Shark Downloader
           path: dist/
+
+      - name: Publicar (release, não expira)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $versao = (Select-String -Path baixador.py -Pattern '^APP_VERSAO = "(.+)"').Matches[0].Groups[1].Value
+          $tag = "v$versao.${{ github.run_number }}"
+          Compress-Archive -Path "dist\Shark Downloader" -DestinationPath "Shark-Downloader.zip" -Force
+          $msg = git log -1 --pretty=%s
+          gh release create $tag "Shark-Downloader.zip" --title "Shark Downloader $tag" --notes "$msg" --latest

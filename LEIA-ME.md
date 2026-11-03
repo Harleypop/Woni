@@ -48,6 +48,20 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.1
+
+- A lista de downloads fica salva ao fechar o programa (`%LOCALAPPDATA%\SharkDownloader\historico.json`).
+- Botão **Tentar de novo** para downloads com erro ou parados (ou dois cliques na linha).
+- Erros comuns explicados em português; a mensagem original do yt-dlp aparece ao passar o mouse.
+- Ao abrir, avisa se existe um yt-dlp mais novo, com botão para atualizar.
+- Ao voltar para o programa com um link copiado, oferece baixar (dá para desligar em Ajustes > Outros).
+- Arrastar um link para a janela abre o "Adicionar link".
+- Ajuste de quantos downloads rodam ao mesmo tempo (1 a 5).
+- Dois cliques num download concluído abrem o Explorer com o arquivo selecionado.
+- Playlists mostram "item X de Y".
+- Atalhos: Ctrl+N adiciona, Ctrl+V cola um link, Ctrl+A seleciona tudo, Delete remove da lista.
+- O build do GitHub publica cada versão em **Releases**, que não expiram (o artifact da aba Actions some em 90 dias).
+
 ## Como funciona
 
 - O backend é um `ThreadingHTTPServer` em `127.0.0.1`, numa porta livre (porta 0), numa thread. A janela do pywebview aponta para ele.

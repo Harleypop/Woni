@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import uuid
 import zipfile
@@ -21,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 APP_NOME = "Shark Downloader"
+APP_VERSAO = "1.1"
 CONGELADO = getattr(sys, "frozen", False)
 WINDOWS = os.name == "nt"
 
@@ -39,6 +41,7 @@ if WINDOWS:
 else:
     PASTA_DADOS = os.path.join(os.path.expanduser("~"), ".local", "share", "SharkDownloader")
 YTDLP_ATUALIZADO = os.path.join(PASTA_DADOS, "yt-dlp.zip")
+HISTORICO = os.path.join(PASTA_DADOS, "historico.json")
 
 # yt-dlp atualizado pelo botão "atualizar" (zipapp oficial) tem prioridade sobre o embutido no .exe.
 if os.path.isfile(YTDLP_ATUALIZADO) and "--sem-atualizacao" not in sys.argv:
@@ -111,7 +114,7 @@ CODECS = {"h264": "vcodec:h264", "av1": "vcodec:av01", "vp9": "vcodec:vp9"}
 AJUSTES_PADRAO = {
     "qualidade": "1080", "codec": "h264", "formato": "auto",
     "audioFormato": "mp3", "bitrate": "320",
-    "pasta": "", "gif": True, "playlist": False, "cookies": "",
+    "pasta": "", "gif": True, "playlist": False, "cookies": "", "simultaneos": 3,
 }
 NAVEGADORES = {"chrome", "edge", "firefox", "brave", "opera"}
 MODELO_NOME = "%(title).150B [%(id)s].%(ext)s"
@@ -226,10 +229,15 @@ class Finalizar(PostProcessor):
 
 # ---------------------------------------------------------------- tarefas
 
+ATIVOS = ("fila", "baixando", "processando")
+FINAIS = ("ok", "erro", "parado")
+
+
 class Tarefa:
-    def __init__(self, url, modo):
+    def __init__(self, url, modo, ajustes=None):
         self.id = uuid.uuid4().hex[:10]
         self.url, self.modo = url, modo
+        self.ajustes = ajustes or {}
         self.titulo = url
         self.estado = "fila"  # fila | baixando | processando | ok | erro | parado
         self.porcentagem = 0.0
@@ -237,6 +245,7 @@ class Tarefa:
         self.eta = None
         self.parte = ""
         self.erro = None
+        self.detalhe = None
         self.arquivos = []
         self.pasta = None
         self.tamanho = None
@@ -255,14 +264,88 @@ class Tarefa:
                 "id": self.id, "url": self.url, "modo": self.modo, "titulo": self.titulo,
                 "estado": self.estado, "porcentagem": round(self.porcentagem, 1),
                 "velocidade": self.velocidade, "eta": self.eta, "parte": self.parte,
-                "erro": self.erro, "arquivos": [os.path.basename(a) for a in self.arquivos],
+                "erro": self.erro, "detalhe": self.detalhe,
+                "arquivos": [os.path.basename(a) for a in self.arquivos],
                 "tamanho": self.tamanho, "criado": self.criado, "pasta": self.pasta,
             }
+
+    def salvar(self):
+        """O que vai para o histórico em disco."""
+        with self.trava:
+            return {"id": self.id, "url": self.url, "modo": self.modo, "ajustes": self.ajustes,
+                    "titulo": self.titulo, "estado": self.estado, "erro": self.erro, "detalhe": self.detalhe,
+                    "arquivos": self.arquivos, "pasta": self.pasta, "tamanho": self.tamanho,
+                    "criado": self.criado, "porcentagem": self.porcentagem}
+
+    @classmethod
+    def carregar(cls, d):
+        t = cls(d["url"], d.get("modo", "auto"), d.get("ajustes"))
+        for k in ("id", "titulo", "estado", "erro", "detalhe", "arquivos", "pasta", "tamanho", "criado", "porcentagem"):
+            if d.get(k) is not None:
+                setattr(t, k, d[k])
+        if t.estado in ATIVOS:  # o programa fechou no meio do download
+            t.estado, t.erro = "parado", None
+        return t
 
 
 TAREFAS = {}
 ORDEM = []
-VAGAS = threading.Semaphore(3)
+TRAVA_LISTA = threading.RLock()
+
+
+class Vagas:
+    """Limita quantos downloads rodam juntos; o limite muda pelos ajustes."""
+
+    def __init__(self, limite):
+        self.limite, self.ativos = limite, 0
+        self.cond = threading.Condition()
+
+    def ajustar(self, limite):
+        with self.cond:
+            self.limite = max(1, min(5, int(limite)))
+            self.cond.notify_all()
+
+    def __enter__(self):
+        with self.cond:
+            while self.ativos >= self.limite:
+                self.cond.wait()
+            self.ativos += 1
+
+    def __exit__(self, *exc):
+        with self.cond:
+            self.ativos -= 1
+            self.cond.notify_all()
+
+
+VAGAS = Vagas(3)
+
+
+def salvar_historico():
+    with TRAVA_LISTA:
+        dados = [TAREFAS[i].salvar() for i in ORDEM][:500]
+        try:
+            os.makedirs(PASTA_DADOS, exist_ok=True)
+            temp = HISTORICO + ".tmp"
+            with open(temp, "w", encoding="utf-8") as f:
+                json.dump(dados, f, ensure_ascii=False)
+            os.replace(temp, HISTORICO)
+        except OSError:
+            pass
+
+
+def carregar_historico():
+    try:
+        with open(HISTORICO, encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return
+    for d in dados:
+        try:
+            t = Tarefa.carregar(d)
+        except (KeyError, TypeError):
+            continue
+        TAREFAS[t.id] = t
+        ORDEM.append(t.id)
 
 
 def limpar_erro(msg):
@@ -273,12 +356,74 @@ def limpar_erro(msg):
     return msg.strip()
 
 
-def baixar(tarefa, ajustes):
+# Erros comuns do yt-dlp explicados em português. A mensagem original fica no "detalhe".
+EXPLICACOES = [
+    (("ffmpeg not found", "ffprobe not found", "ffmpeg is not installed", "ffprobe and ffmpeg"),
+     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Baixador.exe."),
+    (("private video", "video is private", "this post is private"),
+     "Vídeo privado. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
+    (("confirm your age", "age-restricted", "age restricted", "inappropriate for some users"),
+     "Vídeo com restrição de idade. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
+    (("not a bot",),
+     "O YouTube pediu para confirmar que você não é um robô. Tente de novo mais tarde, use os cookies do navegador "
+     "(Ajustes > Outros) ou atualize o yt-dlp."),
+    (("could not copy", "failed to decrypt", "cookie database", "dpapi", "app-bound"),
+     "Não deu para ler os cookies desse navegador. Feche-o totalmente e tente de novo; se for Chrome ou Edge, "
+     "use o Firefox, porque eles protegem os cookies."),
+    (("login required", "requires authentication", "log in", "login to view", "sign in to"),
+     "Esse conteúdo pede login. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
+    (("unsupported url",), "Esse link não é de um site suportado, ou não aponta para um vídeo."),
+    (("not available in your country", "geo restrict", "geo-restrict", "blocked it in your country"),
+     "Esse vídeo está bloqueado na sua região."),
+    (("video unavailable", "is unavailable", "has been removed", "no longer available", "does not exist",
+      "http error 404", "not found"),
+     "Vídeo indisponível: foi removido, o link está errado ou a conta é privada."),
+    (("there's no video", "no video could be found", "no video formats", "no media found"),
+     "Não há vídeo nesse link."),
+    (("http error 429", "too many requests", "rate-limit", "rate limit"),
+     "O site limitou os downloads por excesso de pedidos. Espere alguns minutos e tente de novo."),
+    (("requested format is not available",),
+     "Essa qualidade ou formato não existe para esse vídeo. Tente \"máx\" ou outro codec em Ajustes."),
+    (("getaddrinfo", "failed to resolve", "name or service not known", "timed out", "connection reset",
+      "network is unreachable", "no route to host", "connection refused", "unable to connect"),
+     "Sem conexão com o site. Confira a internet e tente de novo."),
+    (("http error 403", "forbidden"),
+     "O site recusou o download. Clique em \"Atualizar yt-dlp\" em Ajustes e reabra o programa."),
+    (("unable to extract", "unable to download", "nsig extraction", "signature extraction"),
+     "O site mudou e o yt-dlp não conseguiu ler a página. Clique em \"Atualizar yt-dlp\" em Ajustes e reabra o programa."),
+    (("no space left", "disk full", "errno 28"), "O disco está cheio."),
+    (("permission denied", "errno 13", "access is denied"),
+     "Sem permissão para salvar na pasta de destino. Escolha outra pasta em Ajustes > Outros."),
+]
+
+
+def explicar(msg):
+    baixo = msg.lower()
+    for chaves, texto in EXPLICACOES:
+        if any(c in baixo for c in chaves):
+            return texto
+    return msg
+
+
+def falhou(tarefa, msg):
+    msg = limpar_erro(msg)
+    texto = explicar(msg)
+    tarefa.update(estado="erro", erro=texto, detalhe=msg if texto != msg else None, velocidade=None, eta=None)
+
+
+def baixar(tarefa):
+    try:
+        _baixar(tarefa)
+    finally:
+        salvar_historico()
+
+
+def _baixar(tarefa):
     with VAGAS:
         if tarefa.parar:
             return tarefa.update(estado="parado")
         try:
-            aj = dict(AJUSTES_PADRAO, **(ajustes or {}))
+            aj = dict(AJUSTES_PADRAO, **(tarefa.ajustes or {}))
             opcoes, pasta, formato = montar_opcoes(tarefa.modo, aj)
             os.makedirs(pasta, exist_ok=True)
 
@@ -300,7 +445,11 @@ def baixar(tarefa, ajustes):
                     campos.update(estado="baixando", velocidade=d.get("speed"), eta=d.get("eta"))
                     tem_v = info.get("vcodec") not in (None, "none")
                     tem_a = info.get("acodec") not in (None, "none")
-                    campos["parte"] = "vídeo" if tem_v and not tem_a else "áudio" if tem_a and not tem_v else ""
+                    parte = "vídeo" if tem_v and not tem_a else "áudio" if tem_a and not tem_v else ""
+                    indice, total_lista = info.get("playlist_index"), info.get("n_entries") or info.get("playlist_count")
+                    if indice and total_lista and total_lista > 1:
+                        parte = f"{indice} de {total_lista}" + (f" · {parte}" if parte else "")
+                    campos["parte"] = parte
                 elif d["status"] == "finished":
                     campos["porcentagem"] = 100.0
                 tarefa.update(**campos)
@@ -318,23 +467,31 @@ def baixar(tarefa, ajustes):
                 total = sum(os.path.getsize(a) for a in tarefa.arquivos if os.path.exists(a))
                 tarefa.update(estado="ok", porcentagem=100.0, tamanho=total or tarefa.tamanho)
             else:
-                tarefa.update(estado="erro", erro="Nenhum arquivo foi salvo." if cod == 0 else "Falha no download.")
+                falhou(tarefa, "Nenhum arquivo foi salvo." if cod == 0 else "Falha no download.")
         except yt_dlp.utils.DownloadCancelled:
             tarefa.update(estado="parado", velocidade=None, eta=None)
         except yt_dlp.utils.DownloadError as e:
             if tarefa.parar:
                 return tarefa.update(estado="parado", velocidade=None, eta=None)
-            tarefa.update(estado="erro", erro=limpar_erro(e.msg if hasattr(e, "msg") else e))
+            falhou(tarefa, e.msg if hasattr(e, "msg") else e)
         except Exception as e:  # noqa: BLE001 - qualquer falha vira mensagem na lista
-            tarefa.update(estado="erro", erro=limpar_erro(e) or e.__class__.__name__)
+            falhou(tarefa, str(e) or e.__class__.__name__)
 
 
 def nova_tarefa(url, modo, ajustes):
-    tarefa = Tarefa(url, modo)
-    TAREFAS[tarefa.id] = tarefa
-    ORDEM.insert(0, tarefa.id)
-    threading.Thread(target=baixar, args=(tarefa, ajustes), daemon=True).start()
+    tarefa = Tarefa(url, modo, ajustes)
+    with TRAVA_LISTA:
+        TAREFAS[tarefa.id] = tarefa
+        ORDEM.insert(0, tarefa.id)
+    threading.Thread(target=baixar, args=(tarefa,), daemon=True).start()
     return tarefa
+
+
+def repetir(tarefa):
+    """Tenta de novo um download que deu erro ou foi parado (o yt-dlp continua de onde parou)."""
+    tarefa.update(estado="fila", erro=None, detalhe=None, parar=False, porcentagem=0.0,
+                  velocidade=None, eta=None, parte="", arquivos=[])
+    threading.Thread(target=baixar, args=(tarefa,), daemon=True).start()
 
 
 # ---------------------------------------------------------------- utilidades da interface
@@ -349,6 +506,19 @@ def abrir_pasta(pasta):
     else:
         subprocess.Popen(["xdg-open", pasta], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return pasta
+
+
+def mostrar_arquivo(caminho):
+    """Abre o Explorer com o arquivo já selecionado."""
+    if not os.path.exists(caminho):
+        return abrir_pasta(os.path.dirname(caminho))
+    if WINDOWS:
+        subprocess.Popen(f'explorer /select,"{os.path.normpath(caminho)}"')
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", caminho])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(caminho)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return caminho
 
 
 def ler_area_transferencia():
@@ -385,6 +555,47 @@ def versao_tupla(v):
 
 
 URL_YTDLP = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+URL_YTDLP_ULTIMA = "https://github.com/yt-dlp/yt-dlp/releases/latest"
+_VERIFICACAO = {}
+
+
+class _SemRedirecionar(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def verificar_atualizacao():
+    """Descobre a versão mais nova do yt-dlp pelo redirecionamento de releases/latest (sem API, sem limite)."""
+    if _VERIFICACAO:
+        return _VERIFICACAO
+    abridor = urllib.request.build_opener(_SemRedirecionar)
+    req = urllib.request.Request(URL_YTDLP_ULTIMA, method="HEAD", headers={"User-Agent": APP_NOME})
+    try:
+        abridor.open(req, timeout=10)
+        return {"ok": False}
+    except urllib.error.HTTPError as e:
+        destino = e.headers.get("Location", "")
+    except Exception:  # noqa: BLE001 - sem internet, etc.
+        return {"ok": False}
+    ultima = destino.rstrip("/").rsplit("/", 1)[-1]
+    if not versao_tupla(ultima):
+        return {"ok": False}
+    baixada = None
+    if os.path.isfile(YTDLP_ATUALIZADO) and YTDLP_ORIGEM == "embutido":
+        baixada = versao_zip(YTDLP_ATUALIZADO)
+    _VERIFICACAO.update(ok=True, atual=YTDLP_VERSAO, ultima=ultima, baixada=baixada,
+                        nova=versao_tupla(ultima) > versao_tupla(baixada or YTDLP_VERSAO))
+    return _VERIFICACAO
+
+
+def versao_zip(caminho):
+    try:
+        with zipfile.ZipFile(caminho) as z:
+            texto = z.read("yt_dlp/version.py").decode("utf-8")
+        return next(linha.split("=", 1)[1].strip().strip("'\"") for linha in texto.splitlines()
+                    if linha.startswith("__version__"))
+    except (OSError, KeyError, StopIteration, zipfile.BadZipFile):
+        return None
 
 
 def atualizar_ytdlp():
@@ -395,14 +606,14 @@ def atualizar_ytdlp():
     try:
         with os.fdopen(fd, "wb") as f, urllib.request.urlopen(req, timeout=60) as r:
             shutil.copyfileobj(r, f)
-        with zipfile.ZipFile(temp) as z:
-            texto = z.read("yt_dlp/version.py").decode("utf-8")
-        nova = next(linha.split("=", 1)[1].strip().strip("'\"") for linha in texto.splitlines()
-                    if linha.startswith("__version__"))
+        nova = versao_zip(temp)
+        if not nova:
+            raise ValueError("o arquivo baixado não é o yt-dlp")
         if versao_tupla(nova) <= versao_tupla(YTDLP_VERSAO):
             os.remove(temp)
             return {"ok": True, "versao": YTDLP_VERSAO, "mensagem": f"Você já está na versão mais recente ({YTDLP_VERSAO})."}
         os.replace(temp, YTDLP_ATUALIZADO)
+        _VERIFICACAO.update(nova=False, baixada=nova)
         return {"ok": True, "versao": nova, "reiniciar": True,
                 "mensagem": f"yt-dlp {nova} baixado. Feche e abra o programa para usar."}
     except Exception as e:  # noqa: BLE001
@@ -444,9 +655,13 @@ class Manipulador(BaseHTTPRequestHandler):
         if rota in ("/", "/index.html"):
             self.responder(200, ler_index(), "text/html; charset=utf-8")
         elif rota == "/api/tarefas":
-            self.responder(200, [TAREFAS[i].json() for i in ORDEM])
+            with TRAVA_LISTA:
+                tarefas = [TAREFAS[i].json() for i in ORDEM]
+            self.responder(200, tarefas)
+        elif rota == "/api/verificar-atualizacao":
+            self.responder(200, verificar_atualizacao())
         elif rota == "/api/info":
-            self.responder(200, {"app": APP_NOME, "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
+            self.responder(200, {"app": APP_NOME, "versao": APP_VERSAO, "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
                                  "pastaPadrao": pasta_padrao(), "ffmpeg": bool(shutil.which("ffmpeg")),
                                  "ffprobe": bool(shutil.which("ffprobe")), "nativo": bool(JANELA)})
         else:
@@ -469,7 +684,10 @@ class Manipulador(BaseHTTPRequestHandler):
                     return self.responder(400, {"erro": "Cole um link que comece com http:// ou https://"})
                 if modo not in ("auto", "audio", "mudo"):
                     return self.responder(400, {"erro": "modo inválido"})
-                tarefa = nova_tarefa(url, modo, dados.get("ajustes") or {})
+                ajustes = dados.get("ajustes") or {}
+                if ajustes.get("simultaneos"):
+                    VAGAS.ajustar(ajustes["simultaneos"])
+                tarefa = nova_tarefa(url, modo, ajustes)
                 self.responder(200, tarefa.json())
             elif rota == "/api/abrir-pasta":
                 self.responder(200, {"pasta": abrir_pasta(dados.get("pasta"))})
@@ -483,17 +701,27 @@ class Manipulador(BaseHTTPRequestHandler):
                     if i in TAREFAS and TAREFAS[i].estado in ("fila", "baixando"):
                         TAREFAS[i].update(parar=True)
                 self.responder(200, {"ok": True})
-            elif rota == "/api/remover":
+            elif rota == "/api/repetir":
                 for i in dados.get("ids") or []:
-                    if i in TAREFAS and TAREFAS[i].estado in ("ok", "erro", "parado"):
-                        ORDEM.remove(i)
-                        del TAREFAS[i]
+                    if i in TAREFAS and TAREFAS[i].estado in ("erro", "parado"):
+                        repetir(TAREFAS[i])
                 self.responder(200, {"ok": True})
-            elif rota == "/api/limpar":
-                for i in list(ORDEM):
-                    if TAREFAS[i].estado in ("ok", "erro", "parado"):
-                        ORDEM.remove(i)
-                        del TAREFAS[i]
+            elif rota == "/api/mostrar-arquivo":
+                tarefa = TAREFAS.get(dados.get("id"))
+                if not tarefa:
+                    return self.responder(404, {"erro": "não encontrado"})
+                if tarefa.arquivos:
+                    self.responder(200, {"caminho": mostrar_arquivo(tarefa.arquivos[0])})
+                else:
+                    self.responder(200, {"pasta": abrir_pasta(tarefa.pasta or tarefa.ajustes.get("pasta"))})
+            elif rota in ("/api/remover", "/api/limpar"):
+                ids = (dados.get("ids") or []) if rota == "/api/remover" else list(ORDEM)
+                with TRAVA_LISTA:
+                    for i in ids:
+                        if i in TAREFAS and TAREFAS[i].estado in FINAIS:
+                            ORDEM.remove(i)
+                            del TAREFAS[i]
+                salvar_historico()
                 self.responder(200, {"ok": True})
             elif rota == "/api/atualizar":
                 self.responder(200, atualizar_ytdlp())
@@ -526,6 +754,7 @@ def iniciar_servidor(porta):
 def main():
     global JANELA
     args = sys.argv[1:]
+    carregar_historico()
     if "--server" in args:
         porta = int(args[args.index("--port") + 1]) if "--port" in args else 8765
         servidor = iniciar_servidor(porta)

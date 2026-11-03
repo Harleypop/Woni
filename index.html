@@ -91,6 +91,14 @@
   input[type=checkbox] { accent-color: var(--destaque); width: 14px; height: 14px; cursor: pointer; margin: 0; }
   .vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--suave); padding: 80px 20px; text-align: center; }
   .vazio[hidden] { display: none; }
+  .faixas { display: flex; flex-direction: column; }
+  .faixa { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--borda); background: var(--selecao); font-size: 12.5px; }
+  .faixa[hidden] { display: none; }
+  .faixa .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .faixa .botao { height: 26px; padding: 0 10px; font-size: 12px; }
+  .faixa .x { border: 0; background: none; color: var(--suave); width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; }
+  .faixa .x:hover { background: var(--hover); color: var(--texto); }
+  body.arrastando .tabela-wrap { outline: 2px dashed var(--destaque); outline-offset: -8px; }
   .vazio svg { width: 40px; height: 40px; color: var(--fraco); }
   .vazio kbd { border: 1px solid var(--borda); border-radius: 4px; padding: 1px 5px; font: 11px ui-monospace, Consolas, monospace; }
 
@@ -161,6 +169,7 @@
     <symbol id="i-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></symbol>
     <symbol id="i-limpar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
     <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-repetir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
     <symbol id="i-busca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
@@ -190,10 +199,26 @@
     </button>
     <button class="ferr" id="b-parar" disabled><svg><use href="#i-parar"/></svg><span>Parar</span></button>
     <button class="ferr" id="b-parar-todos" disabled><svg><use href="#i-parar-todos"/></svg><span>Parar todos</span></button>
+    <button class="ferr" id="b-repetir" disabled title="Tenta de novo os selecionados que deram erro ou foram parados"><svg><use href="#i-repetir"/></svg><span>Tentar de novo</span></button>
     <button class="ferr" id="b-pasta"><svg><use href="#i-pasta"/></svg><span>Abrir pasta</span></button>
     <button class="ferr" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg><span>Remover</span></button>
     <button class="ferr" id="b-ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
     <label class="busca"><svg><use href="#i-busca"/></svg><input type="text" id="busca" placeholder="Buscar na lista" spellcheck="false"></label>
+  </div>
+  <div class="faixas">
+    <div class="faixa" id="faixa-link" hidden>
+      <svg><use href="#i-link"/></svg>
+      <span class="msg">Link copiado: <b id="faixa-link-url"></b></span>
+      <button class="botao primario" type="button" id="faixa-link-baixar">Baixar</button>
+      <button class="botao" type="button" id="faixa-link-modo">Escolher modo</button>
+      <button class="x" type="button" id="faixa-link-fechar" title="Ignorar"><svg><use href="#i-fechar"/></svg></button>
+    </div>
+    <div class="faixa" id="faixa-ytdlp" hidden>
+      <svg><use href="#i-repetir"/></svg>
+      <span class="msg" id="faixa-ytdlp-msg"></span>
+      <button class="botao primario" type="button" id="faixa-ytdlp-atualizar">Atualizar agora</button>
+      <button class="x" type="button" id="faixa-ytdlp-fechar" title="Fechar"><svg><use href="#i-fechar"/></svg></button>
+    </div>
   </div>
   <div class="tabela-wrap">
     <table>
@@ -326,12 +351,27 @@
           </div>
         </div>
         <div>
+          <span class="rotulo">Downloads ao mesmo tempo</span>
+          <div class="segmentado" data-chave="simultaneos">
+            <button data-valor="1">1</button><button data-valor="2">2</button><button data-valor="3">3</button>
+            <button data-valor="4">4</button><button data-valor="5">5</button>
+          </div>
+          <div class="dica">Os outros esperam na fila.</div>
+        </div>
+        <div>
+          <span class="rotulo">Detectar link copiado</span>
+          <div class="segmentado" data-chave="detectar">
+            <button data-valor="true">sim</button><button data-valor="false">não</button>
+          </div>
+          <div class="dica">Ao voltar para o programa com um link copiado, oferece baixar.</div>
+        </div>
+        <div>
           <span class="rotulo">Cookies do navegador</span>
           <div class="segmentado" data-chave="cookies">
             <button data-valor="">não usar</button><button data-valor="chrome">chrome</button><button data-valor="edge">edge</button>
             <button data-valor="firefox">firefox</button><button data-valor="brave">brave</button><button data-valor="opera">opera</button>
           </div>
-          <div class="dica">Para posts privados ou com login. Feche o navegador escolhido antes de baixar.</div>
+          <div class="dica">Para posts privados ou com login. Feche o navegador escolhido antes de baixar. Chrome e Edge protegem os cookies; se falhar, use o Firefox.</div>
         </div>
         <div class="info-ytdlp">
           <div class="dica" id="versao" style="margin:0">yt-dlp …</div>
@@ -353,7 +393,8 @@
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
-  audioFormato: "mp3", bitrate: "320", pasta: "", gif: true, playlist: false, cookies: ""
+  audioFormato: "mp3", bitrate: "320", pasta: "", gif: true, playlist: false, cookies: "",
+  simultaneos: 3, detectar: true
 };
 const CHAVE = "shark-downloader:ajustes";
 const $ = s => document.querySelector(s);
@@ -422,6 +463,24 @@ $$(".fundo").forEach(f => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") $$(".fundo").forEach(f => f.hidden = true);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); abrirAdicionar(); }
+  const emCampo = e.target.closest("input") || $$(".fundo:not([hidden])").length;
+  if (emCampo) return;
+  if (e.key === "Delete" && !$("#b-remover").disabled) $("#b-remover").click();
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+    e.preventDefault(); tarefas.filter(FILTROS[filtro]).forEach(t => selecionados.add(t.id)); desenhar();
+  }
+});
+
+// Arrastar um link (do navegador, por exemplo) para a janela.
+let arrastos = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); arrastos++; document.body.classList.add("arrastando"); });
+document.addEventListener("dragleave", () => { if (--arrastos <= 0) { arrastos = 0; document.body.classList.remove("arrastando"); } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault(); arrastos = 0; document.body.classList.remove("arrastando");
+  const d = e.dataTransfer;
+  const t = (d.getData("text/uri-list") || d.getData("text/plain") || "").split(/\s+/).find(x => /^https?:\/\//i.test(x)) || "";
+  if (t) abrirAdicionar(t); else toast("Solte um link de vídeo");
 });
 function abrirAdicionar(url) {
   pintar(); abrir("#j-adicionar");
@@ -465,6 +524,7 @@ $("#b-pasta").onclick = () => {
 };
 $("#b-parar").onclick = () => api("/api/parar", { ids: [...selecionados] }).then(atualizarLista);
 $("#b-parar-todos").onclick = () => api("/api/parar", {}).then(atualizarLista);
+$("#b-repetir").onclick = () => api("/api/repetir", { ids: [...selecionados] }).then(atualizarLista);
 $("#b-remover").onclick = async () => {
   await api("/api/remover", { ids: [...selecionados] });
   selecionados.clear(); atualizarLista();
@@ -581,7 +641,7 @@ function desenhar() {
     const sub = t.estado === "erro" ? t.erro : `${NOMES_MODO[t.modo]} · ${site(t.url)}`;
     txt.append(el("div", "s", sub));
     n.append(ic, txt); nome.append(n);
-    nome.title = t.estado === "erro" ? t.erro : titulo + "\n" + t.url;
+    nome.title = t.estado === "erro" ? t.erro + (t.detalhe ? "\n\n" + t.detalhe : "") + "\n\n" + t.url : titulo + "\n" + t.url;
 
     const ativo = t.estado === "baixando";
     tr.append(chk, nome,
@@ -605,6 +665,7 @@ function contadores(visiveis) {
   $("#b-parar").disabled = !sel.some(t => ATIVOS.has(t.estado));
   $("#b-parar-todos").disabled = !tarefas.some(t => ATIVOS.has(t.estado));
   $("#b-remover").disabled = !sel.some(t => !ATIVOS.has(t.estado));
+  $("#b-repetir").disabled = !sel.some(t => t.estado === "erro" || t.estado === "parado");
   const todos = $("#sel-todos");
   todos.checked = visiveis.length > 0 && visiveis.every(t => selecionados.has(t.id));
   todos.indeterminate = !todos.checked && visiveis.some(t => selecionados.has(t.id));
@@ -629,7 +690,9 @@ $("#lista").addEventListener("click", e => {
 $("#lista").addEventListener("dblclick", e => {
   const tr = e.target.closest("tr"); if (!tr) return;
   const t = tarefas.find(x => x.id === tr.dataset.id);
-  if (t && t.pasta) api("/api/abrir-pasta", { pasta: t.pasta }).catch(err => toast(err.message));
+  if (!t) return;
+  if (t.estado === "erro" || t.estado === "parado") { api("/api/repetir", { ids: [t.id] }).then(atualizarLista); return; }
+  api("/api/mostrar-arquivo", { id: t.id }).catch(err => toast(err.message));
 });
 $("#sel-todos").addEventListener("change", e => {
   const visiveis = tarefas.filter(FILTROS[filtro]);
@@ -651,10 +714,54 @@ setInterval(desenhar, 15000); // atualiza o "x segundos atrás"
 api("/api/info").then(i => {
   info = i;
   $("#versao").textContent = `yt-dlp ${i.ytdlp} (${i.origem})`;
-  $("#rodape-versao").textContent = `yt-dlp ${i.ytdlp}`;
+  $("#rodape-versao").textContent = `v${i.versao} · yt-dlp ${i.ytdlp}`;
   $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;
   pintar();
+  verificarLinkCopiado();
+  setTimeout(verificarYtdlp, 1500);
 }).catch(() => {});
+
+// ---------- aviso de yt-dlp novo
+async function verificarYtdlp() {
+  let r;
+  try { r = await api("/api/verificar-atualizacao"); } catch { return; }
+  if (!r.ok || !r.nova) return;
+  $("#faixa-ytdlp-msg").textContent = `Há uma versão nova do yt-dlp (${r.ultima}); você usa a ${r.atual}. Atualizar evita erros nos sites.`;
+  $("#faixa-ytdlp").hidden = false;
+}
+$("#faixa-ytdlp-fechar").onclick = () => $("#faixa-ytdlp").hidden = true;
+$("#faixa-ytdlp-atualizar").onclick = async () => {
+  const b = $("#faixa-ytdlp-atualizar"); b.disabled = true; b.textContent = "Atualizando…";
+  try {
+    const r = await api("/api/atualizar", {});
+    $("#faixa-ytdlp-msg").textContent = r.mensagem;
+    b.hidden = !!r.ok;
+  } catch (err) { $("#faixa-ytdlp-msg").textContent = err.message; }
+  b.disabled = false; b.textContent = "Atualizar agora";
+};
+
+// ---------- link copiado
+let ultimoClip = "";
+try { ultimoClip = sessionStorage.getItem("shark:clip") || ""; } catch {}
+async function verificarLinkCopiado() {
+  if (!info.nativo || !ajustes.detectar || !$("#j-adicionar").hidden) return;
+  let texto = "";
+  try { texto = ((await api("/api/colar", {})).texto || "").trim(); } catch { return; }
+  if (!/^https?:\/\/\S+$/i.test(texto) || texto === ultimoClip || tarefas.some(t => t.url === texto)) return;
+  ultimoClip = texto;
+  try { sessionStorage.setItem("shark:clip", texto); } catch {}
+  $("#faixa-link-url").textContent = texto;
+  $("#faixa-link").hidden = false;
+}
+window.addEventListener("focus", verificarLinkCopiado);
+$("#faixa-link-fechar").onclick = () => $("#faixa-link").hidden = true;
+$("#faixa-link-modo").onclick = () => { $("#faixa-link").hidden = true; abrirAdicionar($("#faixa-link-url").textContent); };
+$("#faixa-link-baixar").onclick = async () => {
+  $("#faixa-link").hidden = true;
+  const { modo, ...resto } = ajustes;
+  try { await api("/api/baixar", { url: $("#faixa-link-url").textContent, modo, ajustes: resto }); atualizarLista(); }
+  catch (err) { toast(err.message, 4000); }
+};
 pintar(); desenhar(); atualizarLista();
 </script>
 </body>
