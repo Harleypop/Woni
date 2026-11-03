@@ -359,7 +359,7 @@ def limpar_erro(msg):
 # Erros comuns do yt-dlp explicados em português. A mensagem original fica no "detalhe".
 EXPLICACOES = [
     (("ffmpeg not found", "ffprobe not found", "ffmpeg is not installed", "ffprobe and ffmpeg"),
-     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Baixador.exe."),
+     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Shark Downloader.exe."),
     (("private video", "video is private", "this post is private"),
      "Vídeo privado. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
     (("confirm your age", "age-restricted", "age restricted", "inappropriate for some users"),

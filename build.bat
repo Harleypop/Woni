@@ -1,6 +1,6 @@
 @echo off
 rem ==========================================================================
-rem  Shark Downloader - gera Baixador.exe e o pacote para distribuir (.rar)
+rem  Shark Downloader - gera Shark Downloader.exe e o pacote para distribuir (.rar)
 rem  Requisitos: Windows 10/11, Python 3.10+ no PATH (marque "Add to PATH").
 rem  Uso: clique duas vezes neste arquivo, ou rode "build.bat" no cmd.
 rem       build.bat sem-deno   -> não inclui o deno.exe (o YouTube pode falhar)
@@ -17,10 +17,10 @@ python -m pip install --upgrade pip >nul
 python -m pip install --upgrade -r "%RAIZ%requirements.txt" || goto :erro
 
 echo.
-echo [2/5] Gerando Baixador.exe...
+echo [2/5] Gerando Shark Downloader.exe...
 rem --add-data com caminho ABSOLUTO: o --specpath muda a pasta base dos caminhos relativos.
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-  --name Baixador ^
+  --name "Shark Downloader" ^
   --icon "%RAIZ%icone.ico" ^
   --add-data "%RAIZ%index.html;." ^
   --collect-submodules yt_dlp ^
@@ -59,7 +59,7 @@ echo.
 echo [5/5] Montando a pasta e compactando...
 if exist "%PACOTE%" rmdir /s /q "%PACOTE%"
 mkdir "%PACOTE%"
-copy /y "%RAIZ%build\exe\Baixador.exe" "%PACOTE%\" >nul
+copy /y "%RAIZ%build\exe\Shark Downloader.exe" "%PACOTE%\" >nul
 copy /y "%RAIZ%ffmpeg\ffmpeg.exe" "%PACOTE%\" >nul
 copy /y "%RAIZ%ffmpeg\ffprobe.exe" "%PACOTE%\" >nul
 if /i not "%~1"=="sem-deno" copy /y "%RAIZ%ffmpeg\deno.exe" "%PACOTE%\" >nul

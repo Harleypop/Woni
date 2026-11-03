@@ -8,7 +8,7 @@ Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
 |---|---|
 | `baixador.py` | o programa: servidor local, lógica do yt-dlp e a janela (pywebview) |
 | `index.html` | a interface (tela principal e ajustes) |
-| `build.bat` | gera `Baixador.exe` e o pacote `.rar` para distribuir |
+| `build.bat` | gera `Shark Downloader.exe` e o pacote `.rar` para distribuir |
 | `requirements.txt` | dependências do Python |
 | `icone.ico` | ícone do .exe |
 
@@ -20,10 +20,10 @@ Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
 O script faz tudo sozinho:
 
 1. instala/atualiza `yt-dlp[default]`, `pywebview` e `pyinstaller`;
-2. gera `Baixador.exe` com PyInstaller (`--onefile --windowed`, `index.html` via `--add-data` com caminho absoluto, `--collect-submodules yt_dlp`);
+2. gera `Shark Downloader.exe` com PyInstaller (`--onefile --windowed`, `index.html` via `--add-data` com caminho absoluto, `--collect-submodules yt_dlp`);
 3. baixa o ffmpeg **essentials** (gyan.dev) e copia `ffmpeg.exe` e `ffprobe.exe` para `ffmpeg\`;
 4. baixa o `deno.exe` (o YouTube hoje exige um runtime de JavaScript, sem ele muitos vídeos falham ou vêm só em baixa qualidade);
-5. monta `dist\Shark Downloader\` (Baixador.exe + ffmpeg.exe + ffprobe.exe + deno.exe) e compacta em `dist\Shark Downloader.rar`. Sem o WinRAR instalado, gera `.zip` no lugar.
+5. monta `dist\Shark Downloader\` (Shark Downloader.exe + ffmpeg.exe + ffprobe.exe + deno.exe) e compacta em `dist\Shark Downloader.rar`. Sem o WinRAR instalado, gera `.zip` no lugar.
 
 Para não incluir o deno (pacote ~40 MB menor, mas o YouTube pode falhar): `build.bat sem-deno`.
 

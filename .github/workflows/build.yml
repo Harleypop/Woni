@@ -1,4 +1,4 @@
-name: Gerar Baixador.exe
+name: Gerar Shark Downloader.exe
 
 on:
   push:
@@ -23,12 +23,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --upgrade -r requirements.txt
 
-      - name: Gerar Baixador.exe
+      - name: Gerar Shark Downloader.exe
         shell: pwsh
         run: |
           $raiz = (Get-Location).Path
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
-            --name Baixador `
+            --name "Shark Downloader" `
             --icon "$raiz\icone.ico" `
             --add-data "$raiz\index.html;." `
             --collect-submodules yt_dlp `
@@ -52,7 +52,7 @@ jobs:
         run: |
           $pacote = "dist\Shark Downloader"
           New-Item -ItemType Directory -Force $pacote | Out-Null
-          Copy-Item build\exe\Baixador.exe $pacote
+          Copy-Item "build\exe\Shark Downloader.exe" $pacote
           Get-ChildItem baixados\ffmpeg -Recurse -Include ffmpeg.exe, ffprobe.exe | Copy-Item -Destination $pacote
           Copy-Item baixados\deno\deno.exe $pacote
           Get-ChildItem $pacote
