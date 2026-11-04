@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shark Downloader</title>
+<style>
+  :root {
+    --bg: #f4f4f7; --painel: #ffffff; --linha: #f7f7fa; --hover: #ececf2; --selecao: #dde8fd;
+    --borda: #dcdce4; --texto: #1c1c22; --suave: #6c6c78; --fraco: #9a9aa6;
+    --destaque: #1f6feb; --destaque-forte: #1a5fd0; --destaque-texto: #ffffff;
+    --ok: #1f9d55; --erro: #d93838; --aviso: #c27c0e; --trilho: #dedee8;
+    --sombra: 0 -8px 30px rgba(20, 20, 40, .18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17171b; --painel: #1f1f25; --linha: #24242b; --hover: #2a2a31; --selecao: #1c2d4d;
+      --borda: #2f2f38; --texto: #e4e4ea; --suave: #9898a4; --fraco: #6b6b76;
+      --destaque: #2f7bf5; --destaque-forte: #4a8dff; --destaque-texto: #ffffff;
+      --ok: #45c07a; --erro: #ff6b6b; --aviso: #e3a33b; --trilho: #34343d;
+      --sombra: 0 -8px 30px rgba(0, 0, 0, .55);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--texto);
+    font: 15px/1.4 system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { width: 20px; height: 20px; flex: none; }
+
+  header.topo { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 16px; background: var(--bg); }
+  header.topo .marca { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; flex: 1; }
+  header.topo .marca svg { width: 26px; height: 26px; color: var(--destaque); }
+  .icone-btn { width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; color: var(--suave); }
+  .icone-btn:active { background: var(--hover); }
+
+  main { padding: 0 12px 24px; max-width: 720px; margin: 0 auto; }
+  .cartao { background: var(--painel); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; }
+  .linha { display: flex; gap: 8px; }
+  .campo { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); outline: none; font-size: 15px; }
+  .campo:focus { border-color: var(--destaque); }
+  .botao { height: 46px; padding: 0 16px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); white-space: nowrap; font-weight: 500; }
+  .botao:active { background: var(--hover); }
+  .botao.primario { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); font-weight: 600; }
+  .botao.primario:active { background: var(--destaque-forte); }
+  .botao.largo { width: 100%; }
+  .botao:disabled { opacity: .5; }
+  .segmentado { display: flex; border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; background: var(--linha); flex-wrap: wrap; }
+  .segmentado button { flex: 1; border: 0; border-right: 1px solid var(--borda); background: none; padding: 10px 8px; color: var(--suave); min-width: 52px; }
+  .segmentado button:last-child { border-right: 0; }
+  .segmentado button[aria-pressed="true"] { background: var(--destaque); color: var(--destaque-texto); font-weight: 600; }
+  .segmentado.grade { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .segmentado.grade.tres { grid-template-columns: repeat(3, 1fr); }
+  .segmentado.grade button { border-bottom: 1px solid var(--borda); }
+  .segmentado.grade button:nth-child(4n) { border-right: 0; }
+  .segmentado.grade.tres button { border-right: 1px solid var(--borda); }
+  .segmentado.grade.tres button:nth-child(3n) { border-right: 0; }
+  .segmentado.grade button:nth-last-child(-n+4) { border-bottom: 0; }
+  .segmentado.grade.tres button:nth-last-child(4) { border-bottom: 1px solid var(--borda); }
+  .segmentado.grade.tres button:nth-last-child(-n+3) { border-bottom: 0; }
+  .segmentado.solto { display: inline-flex; }
+  .segmentado.solto button { flex: 0 1 auto; padding: 9px 12px; }
+  .resumo { color: var(--fraco); font-size: 12.5px; margin: 10px 2px 12px; }
+  .espaco { height: 10px; }
+
+  .faixa { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--selecao); font-size: 13.5px; }
+  .faixa[hidden] { display: none; }
+  .faixa .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .faixa .botao { height: 34px; padding: 0 12px; font-size: 13px; }
+  .faixa .x { border: 0; background: none; color: var(--suave); width: 30px; height: 30px; display: grid; place-items: center; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 16px 2px 10px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--borda); background: var(--painel); border-radius: 999px; padding: 7px 14px; color: var(--suave); font-size: 13.5px; }
+  .chip[aria-pressed="true"] { background: var(--texto); color: var(--bg); border-color: var(--texto); }
+  .chip .n { margin-left: 4px; opacity: .7; }
+
+  ul.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; padding: 12px; }
+  .item:active { background: var(--hover); }
+  .item .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--linha); border: 1px solid var(--borda); display: grid; place-items: center; color: var(--suave); flex: none; }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .s { font-size: 12.5px; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .item .st { font-size: 12.5px; margin-top: 6px; display: flex; gap: 10px; flex-wrap: wrap; color: var(--suave); }
+  .item.ok .st { color: var(--ok); } .item.erro .st { color: var(--erro); } .item.parado .st { color: var(--aviso); }
+  .item.erro .st span { white-space: normal; }
+  .barra { height: 4px; border-radius: 2px; background: var(--trilho); margin-top: 8px; overflow: hidden; }
+  .barra div { height: 100%; background: var(--destaque); transition: width .4s; }
+  .vazio { color: var(--suave); text-align: center; padding: 40px 16px; border: 1px dashed var(--borda); border-radius: 14px; }
+  .vazio svg { width: 34px; height: 34px; color: var(--fraco); display: block; margin: 0 auto 8px; }
+
+  /* folha de ações e tela de ajustes */
+  .fundo { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 20; display: flex; align-items: flex-end; }
+  .fundo[hidden] { display: none; }
+  .folha { width: 100%; max-width: 720px; margin: 0 auto; background: var(--painel); border-radius: 18px 18px 0 0; box-shadow: var(--sombra); padding: 8px 8px calc(12px + env(safe-area-inset-bottom)); }
+  .folha .puxador { width: 40px; height: 4px; border-radius: 2px; background: var(--borda); margin: 4px auto 10px; }
+  .folha .cab { padding: 0 10px 8px; }
+  .folha .cab .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folha .cab .s { font-size: 12.5px; color: var(--fraco); word-break: break-word; margin-top: 2px; }
+  .folha .cab .e { font-size: 13px; color: var(--erro); margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
+  .acao { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 13px 12px; border-radius: 10px; text-align: left; font-size: 15px; }
+  .acao:active { background: var(--hover); }
+  .acao svg { color: var(--suave); }
+  .acao[hidden] { display: none; }
+
+  .tela { position: fixed; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; }
+  .tela[hidden] { display: none; }
+  .abas { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--borda); position: sticky; top: 64px; background: var(--bg); z-index: 4; }
+  .abas button { border: 0; background: none; padding: 10px 14px; color: var(--suave); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+  .abas button[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--destaque); }
+  .grupo { display: flex; flex-direction: column; gap: 20px; padding: 18px 16px 30px; max-width: 720px; margin: 0 auto; }
+  .grupo[hidden] { display: none; }
+  .rotulo { display: block; color: var(--suave); font-size: 13px; margin-bottom: 8px; }
+  .dica { color: var(--fraco); font-size: 12.5px; margin-top: 6px; }
+  .info { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--borda); }
+
+  #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--texto); color: var(--bg); padding: 10px 16px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 30; font-size: 14px; text-align: center; }
+  #toast.visivel { opacity: 1; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6m0-6 6 6"/></symbol>
+    <symbol id="i-gif" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-pasta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-abrir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-compartilhar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-repetir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-lixo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+    <symbol id="i-copiar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+    <symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
+  </defs>
+</svg>
+
+<header class="topo">
+  <div class="marca">
+    <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M6 22Q14 18 19 5Q17 14 25 22Z"/><rect x="4" y="21.5" width="24" height="2.5" rx="1.25"/></svg>
+    Shark Downloader
+  </div>
+  <button class="icone-btn" id="b-downloads" title="Abrir a pasta Download" aria-label="Abrir a pasta Download"><svg><use href="#i-pasta"/></svg></button>
+  <button class="icone-btn" id="b-ajustes" title="Ajustes" aria-label="Ajustes"><svg><use href="#i-ajustes"/></svg></button>
+</header>
+
+<main>
+  <form class="cartao" id="form">
+    <div class="linha">
+      <input class="campo" id="url" type="url" inputmode="url" placeholder="cole o link aqui" autocomplete="off" spellcheck="false">
+      <button class="botao" type="button" id="colar">Colar</button>
+    </div>
+    <div class="espaco"></div>
+    <div class="segmentado" data-chave="modo">
+      <button type="button" data-valor="auto">Auto</button>
+      <button type="button" data-valor="audio">Áudio</button>
+      <button type="button" data-valor="mudo">Mudo</button>
+    </div>
+    <div class="resumo" id="resumo"></div>
+    <button class="botao primario largo" type="submit">Baixar</button>
+  </form>
+
+  <div class="faixa" id="faixa-link" hidden>
+    <svg><use href="#i-link"/></svg>
+    <span class="msg">Link copiado: <b id="faixa-link-url"></b></span>
+    <button class="botao primario" type="button" id="faixa-link-usar">Usar</button>
+    <button class="x" type="button" id="faixa-link-fechar" aria-label="Ignorar"><svg><use href="#i-fechar"/></svg></button>
+  </div>
+  <div class="faixa" id="faixa-motor" hidden>
+    <svg><use href="#i-repetir"/></svg>
+    <span class="msg" id="faixa-motor-msg"></span>
+  </div>
+
+  <div class="chips" id="chips">
+    <button class="chip" data-filtro="todos" aria-pressed="true">Todos<span class="n"></span></button>
+    <button class="chip" data-filtro="andamento">Em andamento<span class="n"></span></button>
+    <button class="chip" data-filtro="concluidos">Concluídos<span class="n"></span></button>
+    <button class="chip" data-filtro="erros">Com erro<span class="n"></span></button>
+    <button class="chip" data-filtro="video">Vídeo<span class="n"></span></button>
+    <button class="chip" data-filtro="audio">Áudio<span class="n"></span></button>
+  </div>
+  <ul class="lista" id="lista"></ul>
+</main>
+
+<!-- ações de um download -->
+<div class="fundo" id="j-acoes" hidden>
+  <div class="folha">
+    <div class="puxador"></div>
+    <div class="cab"><div class="t" id="acoes-titulo"></div><div class="s" id="acoes-sub"></div><div class="e" id="acoes-erro" hidden></div></div>
+    <button class="acao" data-acao="abrir"><svg><use href="#i-abrir"/></svg>Abrir</button>
+    <button class="acao" data-acao="compartilhar"><svg><use href="#i-compartilhar"/></svg>Compartilhar</button>
+    <button class="acao" data-acao="repetir"><svg><use href="#i-repetir"/></svg>Tentar de novo</button>
+    <button class="acao" data-acao="parar"><svg><use href="#i-parar"/></svg>Parar</button>
+    <button class="acao" data-acao="copiar"><svg><use href="#i-copiar"/></svg>Copiar link</button>
+    <button class="acao" data-acao="link"><svg><use href="#i-link"/></svg>Abrir o link no navegador</button>
+    <button class="acao" data-acao="remover"><svg><use href="#i-lixo"/></svg>Remover da lista</button>
+  </div>
+</div>
+
+<!-- ajustes -->
+<section class="tela" id="tela-ajustes" hidden>
+  <header class="topo">
+    <button class="icone-btn" id="ajustes-voltar" aria-label="Voltar"><svg><use href="#i-voltar"/></svg></button>
+    <div class="marca">Ajustes</div>
+  </header>
+  <div class="abas" id="abas" role="tablist">
+    <button type="button" data-aba="video" aria-selected="true">Vídeo</button>
+    <button type="button" data-aba="audio">Áudio</button>
+    <button type="button" data-aba="outros">Outros</button>
+  </div>
+  <div class="grupo" data-grupo="video">
+    <div>
+      <span class="rotulo">Qualidade</span>
+      <div class="segmentado grade" data-chave="qualidade">
+        <button data-valor="max">máx</button><button data-valor="4k">4K</button><button data-valor="1440">1440p</button>
+        <button data-valor="1080">1080p</button><button data-valor="720">720p</button><button data-valor="480">480p</button>
+        <button data-valor="360">360p</button><button data-valor="240">240p</button>
+      </div>
+      <div class="dica">Se não existir, pega a mais próxima abaixo.</div>
+    </div>
+    <div>
+      <span class="rotulo">Codec preferido</span>
+      <div class="segmentado" data-chave="codec">
+        <button data-valor="h264">h264</button><button data-valor="av1">av1</button><button data-valor="vp9">vp9</button>
+      </div>
+      <div class="dica">h264 toca em qualquer celular; av1 e vp9 ocupam menos espaço.</div>
+    </div>
+    <div>
+      <span class="rotulo">Formato do arquivo</span>
+      <div class="segmentado" data-chave="formato">
+        <button data-valor="auto">auto</button><button data-valor="mp4">mp4</button>
+        <button data-valor="webm">webm</button><button data-valor="mkv">mkv</button>
+      </div>
+      <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
+    </div>
+  </div>
+  <div class="grupo" data-grupo="audio" hidden>
+    <div>
+      <span class="rotulo">Formato</span>
+      <div class="segmentado grade tres" data-chave="audioFormato">
+        <button data-valor="melhor">melhor</button><button data-valor="mp3">mp3</button><button data-valor="m4a">m4a</button>
+        <button data-valor="opus">opus</button><button data-valor="ogg">ogg</button><button data-valor="wav">wav</button>
+      </div>
+      <div class="dica">"melhor" salva o áudio original, sem reconverter.</div>
+    </div>
+    <div>
+      <span class="rotulo">Bitrate</span>
+      <div class="segmentado" data-chave="bitrate">
+        <button data-valor="320">320k</button><button data-valor="256">256k</button><button data-valor="128">128k</button>
+        <button data-valor="96">96k</button><button data-valor="64">64k</button>
+      </div>
+    </div>
+  </div>
+  <div class="grupo" data-grupo="outros" hidden>
+    <div>
+      <span class="rotulo">Onde os arquivos ficam</span>
+      <div id="pasta-info">Download/Shark Downloader</div>
+      <div class="dica">Aparecem no app de arquivos e na galeria.</div>
+    </div>
+    <div>
+      <span class="rotulo">Downloads ao mesmo tempo</span>
+      <div class="segmentado" data-chave="simultaneos">
+        <button data-valor="1">1</button><button data-valor="2">2</button><button data-valor="3">3</button>
+      </div>
+    </div>
+    <div>
+      <span class="rotulo">GIFs do Twitter/X</span>
+      <div class="segmentado" data-chave="gif">
+        <button data-valor="true">converter em .gif</button><button data-valor="false">manter vídeo</button>
+      </div>
+    </div>
+    <div>
+      <span class="rotulo">Playlist</span>
+      <div class="segmentado" data-chave="playlist">
+        <button data-valor="false">só o vídeo</button><button data-valor="true">playlist inteira</button>
+      </div>
+    </div>
+    <div>
+      <span class="rotulo">Detectar link copiado</span>
+      <div class="segmentado" data-chave="detectar">
+        <button data-valor="true">sim</button><button data-valor="false">não</button>
+      </div>
+      <div class="dica">Ao abrir o app com um link copiado, oferece usar.</div>
+    </div>
+    <div class="info">
+      <div class="dica" id="versao" style="margin:0"></div>
+      <div class="linha">
+        <button class="botao" type="button" id="atualizar">Atualizar yt-dlp</button>
+        <button class="botao" type="button" id="restaurar">Restaurar padrões</button>
+      </div>
+      <div class="dica" style="margin:0">O app já confere uma atualização do yt-dlp por dia. Se um link parar de funcionar, toque em "Atualizar yt-dlp".</div>
+      <button class="botao" type="button" id="limpar">Limpar concluídos e erros da lista</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<script>
+const PADRAO = {
+  modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
+  audioFormato: "mp3", bitrate: "320", gif: true, playlist: false, simultaneos: 2, detectar: true
+};
+const CHAVE = "shark-downloader:ajustes";
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const ponte = window.ponte;
+let ajustes = carregar();
+let tarefas = [];
+let filtro = "todos";
+let atual = null; // id do item com a folha de ações aberta
+
+function carregar() {
+  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || "{}")); }
+  catch { return Object.assign({}, PADRAO); }
+}
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(ajustes)); } catch {} }
+function toast(msg, ms = 2600) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("visivel");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("visivel"), ms);
+}
+function json(s, padrao) { try { return JSON.parse(s); } catch { return padrao; } }
+
+// ---------- ajustes
+function decodificar(v) { return v === "true" ? true : v === "false" ? false : v; }
+const NOMES_Q = { max: "máx", "4k": "4K" };
+function resumo() {
+  if (ajustes.modo === "audio")
+    return `Só o som: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
+  const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
+  return (ajustes.modo === "mudo" ? "Vídeo sem som: " : "Vídeo com som: ") + `${q}, ${ajustes.codec}, ${ajustes.formato}.`;
+}
+function pintar() {
+  $$(".segmentado[data-chave]").forEach(g => {
+    const v = String(ajustes[g.dataset.chave]);
+    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === v)));
+  });
+  $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
+  $("#resumo").textContent = resumo();
+}
+$$(".segmentado[data-chave]").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button[data-valor]"); if (!b) return;
+  ajustes[g.dataset.chave] = decodificar(b.dataset.valor); salvar(); pintar();
+}));
+$("#abas").addEventListener("click", e => {
+  const b = e.target.closest("button[data-aba]"); if (!b) return;
+  $$("#abas button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  $$(".grupo").forEach(g => g.hidden = g.dataset.grupo !== b.dataset.aba);
+});
+
+// ---------- navegação (o botão voltar do Android chama window.voltar)
+function abrirAjustes() { atualizarInfo(); $("#tela-ajustes").hidden = false; }
+$("#b-ajustes").onclick = abrirAjustes;
+$("#ajustes-voltar").onclick = () => voltar();
+window.voltar = () => {
+  if (!$("#j-acoes").hidden) { $("#j-acoes").hidden = true; return true; }
+  if (!$("#tela-ajustes").hidden) { $("#tela-ajustes").hidden = true; return true; }
+  return false;
+};
+$("#j-acoes").addEventListener("click", e => { if (e.target.id === "j-acoes") $("#j-acoes").hidden = true; });
+
+// ---------- ações principais
+function baixar(url) {
+  const { modo, ...resto } = ajustes;
+  const erro = ponte.baixar(url, modo, JSON.stringify(resto));
+  if (erro) { toast(erro, 4000); return false; }
+  atualizarLista(); return true;
+}
+$("#form").addEventListener("submit", e => {
+  e.preventDefault();
+  const url = $("#url").value.trim();
+  if (!url) { toast("Cole um link primeiro"); return; }
+  if (baixar(url)) { $("#url").value = ""; $("#url").blur(); toast("Download adicionado"); }
+});
+$("#colar").onclick = () => {
+  const texto = (ponte.colar() || "").trim();
+  if (!texto) { toast("Área de transferência vazia"); return; }
+  $("#url").value = (texto.match(/https?:\/\/\S+/i) || [texto])[0];
+};
+$("#b-downloads").onclick = () => ponte.abrirDownloads();
+$("#restaurar").onclick = () => { const modo = ajustes.modo; ajustes = Object.assign({}, PADRAO, { modo }); salvar(); pintar(); toast("Ajustes restaurados"); };
+$("#limpar").onclick = () => { ponte.limpar(); atualizarLista(); toast("Lista limpa"); };
+$("#atualizar").onclick = () => { ponte.atualizarYtdlp(); atualizarInfo(); };
+
+// ---------- link compartilhado / copiado
+let ultimoClip = "";
+try { ultimoClip = sessionStorage.getItem("shark:clip") || ""; } catch {}
+window.linkRecebido = () => {
+  const url = ponte.linkCompartilhado();
+  if (!url) return;
+  window.voltar(); window.voltar();
+  $("#url").value = url; ultimoClip = url;
+  $("#faixa-link").hidden = true;
+  toast("Link recebido. Escolha o modo e toque em Baixar.", 3500);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.voltou = () => {
+  window.linkRecebido();
+  if (!ajustes.detectar || $("#url").value) return;
+  const texto = (ponte.colar() || "").trim();
+  if (!/^https?:\/\/\S+$/i.test(texto) || texto === ultimoClip || tarefas.some(t => t.url === texto)) return;
+  ultimoClip = texto;
+  try { sessionStorage.setItem("shark:clip", texto); } catch {}
+  $("#faixa-link-url").textContent = texto;
+  $("#faixa-link").hidden = false;
+};
+$("#faixa-link-fechar").onclick = () => $("#faixa-link").hidden = true;
+$("#faixa-link-usar").onclick = () => { $("#url").value = $("#faixa-link-url").textContent; $("#faixa-link").hidden = true; };
+
+// ---------- lista
+const ATIVOS = new Set(["fila", "baixando", "processando"]);
+function tipo(t) {
+  if (t.arquivos.some(a => /\.gif$/i.test(a))) return "gif";
+  return t.modo === "auto" ? "video" : t.modo;
+}
+const FILTROS = {
+  todos: () => true, andamento: t => ATIVOS.has(t.estado), concluidos: t => t.estado === "ok",
+  erros: t => t.estado === "erro" || t.estado === "parado",
+  video: t => tipo(t) === "video" || tipo(t) === "mudo" || tipo(t) === "gif", audio: t => tipo(t) === "audio",
+};
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filtro = b.dataset.filtro;
+  $$(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  desenhar();
+});
+const ICONES = { video: "#i-video", audio: "#i-audio", mudo: "#i-mudo", gif: "#i-gif" };
+const NOMES_MODO = { auto: "vídeo", audio: "áudio", mudo: "mudo" };
+function bytes(b) {
+  if (!b) return "";
+  const u = ["B", "KB", "MB", "GB"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(i > 1 ? 1 : 0) + " " + u[i];
+}
+function tempo(s) {
+  if (s == null) return "";
+  const m = Math.floor(s / 60), ss = s % 60;
+  return m ? `${m} min ${ss} s` : `${ss} s`;
+}
+function site(url) { try { return new URL(url).hostname.replace(/^(www|m)\./, ""); } catch { return ""; } }
+function el(tag, cls, texto) { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; }
+function icone(href) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  u.setAttribute("href", href); s.append(u); return s;
+}
+function status(t) {
+  const st = el("div", "st");
+  if (t.estado === "ok") st.append(el("span", "", "✓ Salvo" + (t.tamanho ? " · " + bytes(t.tamanho) : "")));
+  else if (t.estado === "erro") st.append(el("span", "", t.erro || "Erro"));
+  else if (t.estado === "parado") st.append(el("span", "", "Parado · toque para tentar de novo"));
+  else if (t.estado === "fila") st.append(el("span", "", "Na fila…"));
+  else if (t.estado === "processando") st.append(el("span", "", "Processando…"));
+  else {
+    st.append(el("span", "", `${Math.round(t.porcentagem)}%` + (t.tamanhoTexto ? ` de ${t.tamanhoTexto}` : "")));
+    if (t.velocidade) st.append(el("span", "", t.velocidade));
+    if (t.eta != null) st.append(el("span", "", tempo(t.eta)));
+    if (t.parte) st.append(el("span", "", t.parte));
+  }
+  return st;
+}
+function desenhar() {
+  const ul = $("#lista"); ul.replaceChildren();
+  const visiveis = tarefas.filter(FILTROS[filtro]);
+  for (const t of visiveis) {
+    const li = el("li", "item " + t.estado); li.dataset.id = t.id;
+    const ic = el("span", "ico"); ic.append(icone(ICONES[tipo(t)]));
+    const txt = el("div", "txt");
+    txt.append(el("div", "t", t.arquivos.length ? t.arquivos.join(", ") : t.titulo));
+    txt.append(el("div", "s", `${NOMES_MODO[t.modo]} · ${site(t.url)}`));
+    txt.append(status(t));
+    if (ATIVOS.has(t.estado)) {
+      const b = el("div", "barra"), f = el("div");
+      f.style.width = (t.estado === "processando" ? 100 : t.porcentagem) + "%";
+      b.append(f); txt.append(b);
+    }
+    li.append(ic, txt); ul.append(li);
+  }
+  if (!visiveis.length) {
+    const v = el("li", "vazio");
+    v.append(icone("#i-baixar"));
+    v.append(tarefas.length ? "Nada aqui." : "Nenhum download ainda. Cole um link acima ou use Compartilhar → Shark Downloader em outro app.");
+    ul.append(v);
+  }
+  $$(".chip").forEach(c => { const n = tarefas.filter(FILTROS[c.dataset.filtro]).length; c.querySelector(".n").textContent = n ? n : ""; });
+}
+$("#lista").addEventListener("click", e => {
+  const li = e.target.closest(".item"); if (!li) return;
+  const t = tarefas.find(x => x.id === li.dataset.id); if (!t) return;
+  if (t.estado === "ok") { ponte.abrir(t.id); return; }
+  if (t.estado === "parado") { ponte.repetir(JSON.stringify([t.id])); atualizarLista(); return; }
+  abrirAcoes(t);
+});
+$("#lista").addEventListener("contextmenu", e => {
+  const li = e.target.closest(".item"); if (!li) return;
+  e.preventDefault();
+  const t = tarefas.find(x => x.id === li.dataset.id); if (t) abrirAcoes(t);
+});
+// toque longo
+let segurar;
+$("#lista").addEventListener("touchstart", e => {
+  const li = e.target.closest(".item"); if (!li) return;
+  segurar = setTimeout(() => { const t = tarefas.find(x => x.id === li.dataset.id); if (t) { segurar = "feito"; abrirAcoes(t); } }, 550);
+}, { passive: true });
+["touchend", "touchmove", "touchcancel"].forEach(ev => $("#lista").addEventListener(ev, e => {
+  if (segurar === "feito" && ev === "touchend") e.preventDefault();
+  clearTimeout(segurar); segurar = null;
+}));
+
+function abrirAcoes(t) {
+  atual = t.id;
+  $("#acoes-titulo").textContent = t.arquivos.length ? t.arquivos.join(", ") : t.titulo;
+  $("#acoes-sub").textContent = t.url;
+  $("#acoes-erro").hidden = t.estado !== "erro";
+  $("#acoes-erro").textContent = (t.erro || "") + (t.detalhe ? "\n\n" + t.detalhe : "");
+  const ok = t.estado === "ok", ativo = ATIVOS.has(t.estado);
+  const mostrar = { abrir: ok, compartilhar: ok, repetir: t.estado === "erro" || t.estado === "parado", parar: ativo && t.estado !== "processando", copiar: true, link: true, remover: !ativo };
+  $$("#j-acoes .acao").forEach(b => b.hidden = !mostrar[b.dataset.acao]);
+  $("#j-acoes").hidden = false;
+}
+$("#j-acoes").addEventListener("click", e => {
+  const b = e.target.closest(".acao"); if (!b || !atual) return;
+  const t = tarefas.find(x => x.id === atual); $("#j-acoes").hidden = true; if (!t) return;
+  const ids = JSON.stringify([t.id]);
+  switch (b.dataset.acao) {
+    case "abrir": ponte.abrir(t.id); break;
+    case "compartilhar": ponte.compartilhar(t.id); break;
+    case "repetir": ponte.repetir(ids); break;
+    case "parar": ponte.parar(ids); break;
+    case "remover": ponte.remover(ids); break;
+    case "link": ponte.abrirLink(t.url); break;
+    case "copiar":
+      (navigator.clipboard ? navigator.clipboard.writeText(t.url) : Promise.reject()).then(() => toast("Link copiado")).catch(() => toast(t.url));
+      break;
+  }
+  atualizarLista();
+});
+
+let ultimo = "";
+function atualizarLista() {
+  tarefas = json(ponte.tarefas(), []);
+  const s = JSON.stringify(tarefas);
+  if (s !== ultimo) { ultimo = s; desenhar(); }
+}
+
+// ---------- motor (yt-dlp)
+let msgVista = null;
+function atualizarInfo() {
+  const i = json(ponte.info(), {});
+  $("#versao").textContent = `Shark Downloader ${i.versao || ""} · yt-dlp ${i.ytdlp || "…"}`;
+  $("#pasta-info").textContent = i.pasta || "Download/Shark Downloader";
+  $("#atualizar").disabled = !!i.atualizando || !i.pronto;
+  $("#atualizar").textContent = i.atualizando ? "Atualizando…" : "Atualizar yt-dlp";
+  let msg = "";
+  if (i.erro) msg = i.erro;
+  else if (!i.pronto) msg = "Preparando o yt-dlp. Na primeira vez leva alguns segundos.";
+  else if (i.atualizando && i.mensagem) msg = i.mensagem;
+  $("#faixa-motor-msg").textContent = msg;
+  $("#faixa-motor").hidden = !msg;
+  if (!i.atualizando && i.mensagem && i.mensagem !== msgVista) { msgVista = i.mensagem; toast(i.mensagem, 4000); }
+}
+
+setInterval(atualizarLista, 600);
+setInterval(atualizarInfo, 1500);
+pintar(); atualizarLista(); atualizarInfo(); window.voltou();
+</script>
+</body>
+</html>
