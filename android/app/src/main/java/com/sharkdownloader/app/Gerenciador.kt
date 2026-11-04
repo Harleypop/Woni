@@ -229,8 +229,8 @@ class Baixador(private val context: Context, private val t: Tarefa) {
         req.addOption("--no-mtime")
         req.addOption("--newline")
         req.addOption(if (aj.optBoolean("playlist", false)) "--yes-playlist" else "--no-playlist")
-        req.addOption("--print-to-file", "after_move:%(filepath)s\t%(extractor_key)s\t%(duration)s\t%(acodec)s",
-            resultado.absolutePath)
+        req.addCommands(listOf("--print-to-file",
+            "after_move:%(filepath)s\t%(extractor_key)s\t%(duration)s\t%(acodec)s", resultado.absolutePath))
 
         val formato = aj.optString("formato", "auto")
         var codec = aj.optString("codec", "h264")
