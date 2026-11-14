@@ -8,6 +8,7 @@ Uso:
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.1"
+APP_VERSAO = "1.2"
 CONGELADO = getattr(sys, "frozen", False)
 WINDOWS = os.name == "nt"
 
@@ -225,6 +226,141 @@ class Finalizar(PostProcessor):
         info["filepath"] = caminho
         self.tarefa.arquivos.append(caminho)
         return [], info
+
+
+# ---------------------------------------------------------------- Telegram
+# O yt-dlp só pega vídeos do Telegram. Aqui o post público é lido direto pela página de
+# incorporação (t.me/canal/123?embed=1), que traz as fotos e os vídeos do post (inclusive álbuns).
+# Chats e grupos privados (t.me/c/...) exigiriam login com a conta do Telegram.
+
+TELEGRAM_SITE = "https://t.me"
+TELEGRAM_RE = re.compile(
+    r"^https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?(?P<canal>[A-Za-z0-9_]+)/(?P<id>\d+)(?:/(?P<id2>\d+))?/?(?P<resto>[?#].*)?$",
+    re.I)
+
+
+class TelegramErro(Exception):
+    """Erro já explicado em português."""
+
+
+def eh_telegram(url):
+    return bool(TELEGRAM_RE.match((url or "").strip()))
+
+
+def _texto_limpo(classe, html):
+    from yt_dlp.utils import clean_html, get_element_by_class
+    t = clean_html(get_element_by_class(classe, html) or "")
+    return " ".join(t.split()) if t else ""
+
+
+def ler_post_telegram(html, canal, msg_id):
+    """Lê a página de incorporação de um post: devolve (autor, texto, itens).
+    Cada item é {"tipo": "foto"|"video", "id", "url"}; vídeo sem url = grande demais para a web."""
+    if "tgme_widget_message_error" in html:
+        erro = _texto_limpo("tgme_widget_message_error", html)
+        if "not found" in erro.lower():
+            raise TelegramErro("Post do Telegram não encontrado: o link está errado, o post foi apagado "
+                               "ou o canal é privado.")
+        raise TelegramErro("O Telegram não mostrou esse post: " + erro)
+    autor = _texto_limpo("tgme_widget_message_owner_name", html)
+    texto = _texto_limpo("tgme_widget_message_text", html)
+
+    itens, vistos = [], set()
+    for m in re.finditer(r'<a\s+class="tgme_widget_message_(photo_wrap|video_player)\b[^"]*"[^>]*>', html):
+        tag = m.group(0)
+        href = re.search(r'href="[^"]*?/(\d+)(?:\?[^"]*)?"', tag)
+        item_id = href.group(1) if href else msg_id
+        if m.group(1) == "photo_wrap":
+            u = re.search(r"background-image:url\('([^']+)'\)", tag)
+            item = {"tipo": "foto", "id": item_id, "url": u.group(1) if u else None}
+        else:
+            fim = html.find("</a>", m.end())
+            u = re.search(r'<video[^>]+src="([^"]+)"', html[m.end():fim if fim != -1 else None])
+            item = {"tipo": "video", "id": item_id, "url": u.group(1) if u else None}
+        if item["url"]:
+            item["url"] = item["url"].replace("&amp;", "&")
+            if item["url"].startswith("//"):
+                item["url"] = "https:" + item["url"]
+        if item["url"] in vistos and item["url"]:
+            continue
+        vistos.add(item["url"])
+        if item["tipo"] == "foto" and not item["url"]:
+            continue
+        itens.append(item)
+
+    # Vídeos redondos e outros <video> fora do player normal.
+    for u in re.findall(r'<video[^>]+src="([^"]+)"', html):
+        u = u.replace("&amp;", "&")
+        if u not in vistos:
+            vistos.add(u)
+            itens.append({"tipo": "video", "id": msg_id, "url": u})
+    return autor, texto, itens
+
+
+def baixar_telegram(tarefa, opcoes, formato, aj):
+    m = TELEGRAM_RE.match(tarefa.url.strip())
+    canal, msg_id = m.group("canal"), m.group("id2") or m.group("id")
+    if canal.lower() == "c":
+        raise TelegramErro("Links t.me/c/... são de chats ou canais privados, que só abrem com login no Telegram. "
+                           "Só dá para baixar de canais públicos (t.me/nome_do_canal/123).")
+    so_um = "single" in (m.group("resto") or "")
+
+    pagina = f"{TELEGRAM_SITE}/{canal}/{m.group('id')}" + (f"/{m.group('id2')}" if m.group("id2") else "")
+    with yt_dlp.YoutubeDL(dict(opcoes, postprocessors=[])) as ydl:
+        html = ydl.urlopen(pagina + "?embed=1&mode=tme").read().decode("utf-8", "replace")
+    autor, texto, itens = ler_post_telegram(html, canal, msg_id)
+    if so_um and any(i["id"] == msg_id for i in itens):
+        itens = [i for i in itens if i["id"] == msg_id]
+
+    titulo = (texto[:100].rstrip() if texto else "") or f"{autor or canal} {msg_id}"
+    tarefa.update(titulo=titulo)
+
+    grandes = [i for i in itens if not i["url"]]
+    itens = [i for i in itens if i["url"]]
+    so_fotos = itens and all(i["tipo"] == "foto" for i in itens)
+    if tarefa.modo != "auto":  # áudio e mudo só fazem sentido para vídeo
+        itens = [i for i in itens if i["tipo"] == "video"]
+    if not itens:
+        if grandes:
+            raise TelegramErro("Esse vídeo é grande demais para a versão web do Telegram, que só libera vídeos "
+                               "menores sem login. Baixe pelo app do Telegram.")
+        if so_fotos:
+            raise TelegramErro("Esse post só tem fotos. Escolha o modo Vídeo (auto) para baixá-las.")
+        raise TelegramErro("Esse post do Telegram não tem foto nem vídeo.")
+
+    # Fotos: sem conversão nenhuma, só salvar. Vídeos: passam pelos mesmos ajustes dos outros sites.
+    op_foto = {k: v for k, v in opcoes.items() if k not in ("format_sort", "merge_output_format")}
+    op_foto.update(postprocessors=[], format="b", outtmpl=os.path.join(
+        os.path.dirname(opcoes["outtmpl"]), MODELO_NOME))
+    op_video = dict(opcoes)
+    if tarefa.modo == "auto":
+        op_video["format"] = "b"  # o Telegram entrega um único mp4 com vídeo e áudio
+
+    primeiro_erro = None
+    for n, item in enumerate(itens, 1):
+        if tarefa.parar:
+            raise yt_dlp.utils.DownloadCancelled("parado")
+        info = {
+            "id": f"{canal}-{item['id']}", "title": titulo, "description": texto or None,
+            "channel": autor or None, "channel_id": canal, "url": item["url"],
+            "ext": "jpg" if item["tipo"] == "foto" else "mp4",
+            "webpage_url": f"{TELEGRAM_SITE}/{canal}/{item['id']}",
+            "extractor": "telegram", "extractor_key": "Telegram",
+        }
+        if len(itens) > 1:
+            info.update(playlist_index=n, n_entries=len(itens))
+        foto = item["tipo"] == "foto"
+        with yt_dlp.YoutubeDL(op_foto if foto else op_video) as ydl:
+            ydl.add_post_processor(Finalizar(tarefa, "auto" if foto else tarefa.modo, formato,
+                                             False if foto else aj.get("gif")), when="after_move")
+            try:
+                ydl.process_ie_result(info, download=True)
+            except yt_dlp.utils.DownloadError as e:
+                if tarefa.parar:
+                    raise
+                primeiro_erro = primeiro_erro or e
+    if primeiro_erro and not tarefa.arquivos:
+        raise primeiro_erro
 
 
 # ---------------------------------------------------------------- tarefas
@@ -460,9 +596,13 @@ def _baixar(tarefa):
 
             opcoes["progress_hooks"] = [progresso]
             opcoes["postprocessor_hooks"] = [pos_processo]
-            with yt_dlp.YoutubeDL(opcoes) as ydl:
-                ydl.add_post_processor(Finalizar(tarefa, tarefa.modo, formato, aj.get("gif")), when="after_move")
-                cod = ydl.download([tarefa.url])
+            if eh_telegram(tarefa.url):
+                baixar_telegram(tarefa, opcoes, formato, aj)
+                cod = 0
+            else:
+                with yt_dlp.YoutubeDL(opcoes) as ydl:
+                    ydl.add_post_processor(Finalizar(tarefa, tarefa.modo, formato, aj.get("gif")), when="after_move")
+                    cod = ydl.download([tarefa.url])
             if tarefa.arquivos:
                 total = sum(os.path.getsize(a) for a in tarefa.arquivos if os.path.exists(a))
                 tarefa.update(estado="ok", porcentagem=100.0, tamanho=total or tarefa.tamanho)
@@ -470,6 +610,8 @@ def _baixar(tarefa):
                 falhou(tarefa, "Nenhum arquivo foi salvo." if cod == 0 else "Falha no download.")
         except yt_dlp.utils.DownloadCancelled:
             tarefa.update(estado="parado", velocidade=None, eta=None)
+        except TelegramErro as e:
+            tarefa.update(estado="erro", erro=str(e), detalhe=None, velocidade=None, eta=None)
         except yt_dlp.utils.DownloadError as e:
             if tarefa.parar:
                 return tarefa.update(estado="parado", velocidade=None, eta=None)
