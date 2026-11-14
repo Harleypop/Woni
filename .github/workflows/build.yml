@@ -60,11 +60,15 @@ jobs:
           Copy-Item baixados\deno\deno.exe $pacote
           Get-ChildItem $pacote
 
+      # O release abaixo é o que vale. O artifact é só um extra e não pode derrubar o build
+      # quando a cota de armazenamento do GitHub Actions enche.
       - name: Publicar (artifact)
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: Shark Downloader
           path: dist/
+          retention-days: 7
 
       - name: Publicar (release, não expira)
         shell: pwsh
