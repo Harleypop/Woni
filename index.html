@@ -284,6 +284,7 @@
       <button type="button" data-aba="video" aria-selected="true">Vídeo</button>
       <button type="button" data-aba="audio">Áudio</button>
       <button type="button" data-aba="outros">Outros</button>
+      <button type="button" data-aba="telegram">Telegram</button>
     </div>
     <div class="corpo" style="padding-top:16px">
       <div class="grupo" data-grupo="video">
@@ -384,6 +385,41 @@
           </div>
           <div class="dica" style="margin:0">Os sites mudam com frequência. Se um link parar de funcionar, clique em "Atualizar yt-dlp" e reabra o programa.</div>
         </div>
+      </div>
+
+      <div class="grupo" data-grupo="telegram" hidden>
+        <div id="tg-conectado" hidden>
+          <span class="rotulo">Conta do Telegram</span>
+          <div class="linha" style="align-items:center">
+            <div style="flex:1" id="tg-nome"></div>
+            <button class="botao" type="button" id="tg-sair">Sair</button>
+          </div>
+          <div class="dica">Links de canais e grupos privados (t.me/c/...) e de canais públicos baixam pela sua conta, em qualidade original.</div>
+        </div>
+        <div id="tg-login">
+          <div class="dica" style="margin:0 0 4px">Sem login, o Shark só baixa de canais públicos. Para canais e grupos privados (links t.me/c/...), entre com a sua conta. A sessão fica salva só neste PC.</div>
+          <span class="rotulo">api_id e api_hash</span>
+          <div class="linha">
+            <input class="campo" id="tg-api-id" type="text" placeholder="api_id" spellcheck="false" autocomplete="off" style="flex:0 0 110px">
+            <input class="campo" id="tg-api-hash" type="password" placeholder="api_hash" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="dica">Crie em my.telegram.org &gt; API development tools (é grátis).</div>
+          <span class="rotulo" style="margin-top:10px">Telefone</span>
+          <div class="linha">
+            <input class="campo" id="tg-telefone" type="text" placeholder="+55 11 91234-5678" spellcheck="false" autocomplete="off">
+            <button class="botao" type="button" id="tg-enviar">Enviar código</button>
+          </div>
+          <div id="tg-etapa-codigo" hidden>
+            <span class="rotulo" style="margin-top:10px">Código que chegou no Telegram</span>
+            <div class="linha">
+              <input class="campo" id="tg-codigo" type="text" inputmode="numeric" spellcheck="false" autocomplete="off">
+              <input class="campo" id="tg-senha" type="password" placeholder="senha das duas etapas" autocomplete="off" hidden>
+              <button class="botao primario" type="button" id="tg-entrar">Entrar</button>
+            </div>
+            <div class="dica" id="tg-dica-senha" hidden>Sua conta tem verificação em duas etapas: digite também a senha.</div>
+          </div>
+        </div>
+        <div class="dica aviso-txt" id="tg-erro" style="margin:0" hidden></div>
       </div>
     </div>
     <div class="acoes"><button class="botao primario" type="button" data-fechar>Pronto</button></div>
@@ -498,7 +534,7 @@ document.addEventListener("paste", e => {
 
 // ---------- ações
 $("#b-adicionar").onclick = () => abrirAdicionar();
-$("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); };
+$("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); telegramStatus(); };
 $("#form-adicionar").addEventListener("submit", async e => {
   e.preventDefault();
   const url = $("#url").value.trim();
@@ -545,6 +581,36 @@ $("#atualizar").onclick = async () => {
   catch (err) { toast(err.message, 5000); }
   b.disabled = false; b.textContent = "Atualizar yt-dlp";
 };
+
+// ---------- conta do Telegram
+function tgMostrar(st) {
+  $("#tg-conectado").hidden = !st.conectado;
+  $("#tg-login").hidden = !!st.conectado;
+  $("#tg-nome").textContent = st.conectado ? "Conectado como " + (st.nome || "?") : "";
+  $("#tg-erro").hidden = true;
+}
+function tgErro(msg) { const e = $("#tg-erro"); e.textContent = msg; e.hidden = !msg; }
+async function telegramStatus() {
+  try { tgMostrar(await api("/api/telegram")); } catch (err) { tgErro(err.message); }
+}
+async function tgBotao(b, texto, acao) {
+  const antes = b.textContent; b.disabled = true; b.textContent = texto; tgErro("");
+  try { await acao(); } catch (err) { tgErro(err.message); }
+  b.disabled = false; b.textContent = antes;
+}
+$("#tg-enviar").onclick = () => tgBotao($("#tg-enviar"), "Enviando…", async () => {
+  await api("/api/telegram/codigo", { apiId: $("#tg-api-id").value, apiHash: $("#tg-api-hash").value, telefone: $("#tg-telefone").value });
+  $("#tg-etapa-codigo").hidden = false; $("#tg-codigo").focus();
+  toast("Código enviado para o seu Telegram.", 4000);
+});
+$("#tg-entrar").onclick = () => tgBotao($("#tg-entrar"), "Entrando…", async () => {
+  const r = await api("/api/telegram/entrar", { codigo: $("#tg-codigo").value, senha: $("#tg-senha").value });
+  if (r.precisaSenha) { $("#tg-senha").hidden = false; $("#tg-dica-senha").hidden = false; $("#tg-senha").focus(); return; }
+  $("#tg-codigo").value = $("#tg-senha").value = $("#tg-api-hash").value = "";
+  $("#tg-etapa-codigo").hidden = true;
+  tgMostrar(r); toast("Conta do Telegram conectada.", 4000);
+});
+$("#tg-sair").onclick = () => tgBotao($("#tg-sair"), "Saindo…", async () => tgMostrar(await api("/api/telegram/sair", {})));
 
 // ---------- filtros
 const ATIVOS = new Set(["fila", "baixando", "processando"]);
