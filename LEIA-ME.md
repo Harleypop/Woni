@@ -48,6 +48,14 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.2
+
+- **Telegram**: cole o link de um post de canal público (`https://t.me/canal/123`) e o programa baixa as fotos e os vídeos do post, inclusive álbuns. Com `?single` no fim do link, baixa só aquele item do álbum.
+  - No modo Áudio ou Mudo, só os vídeos do post são baixados.
+  - As fotos vêm no tamanho que o Telegram mostra na web (até cerca de 1280 px).
+  - Não funciona com chats, grupos e canais privados (`t.me/c/...`), que exigem login com a conta do Telegram, nem com vídeos muito grandes, que o Telegram só libera no app.
+- Nova categoria **Foto** na barra lateral.
+
 ## Novidades da versão 1.1
 
 - A lista de downloads fica salva ao fechar o programa (`%LOCALAPPDATA%\SharkDownloader\historico.json`).
