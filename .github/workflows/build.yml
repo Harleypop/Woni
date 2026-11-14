@@ -36,6 +36,8 @@ jobs:
             --add-data "$raiz\index.html;." `
             --collect-submodules yt_dlp `
             --collect-all yt_dlp_ejs `
+            --collect-submodules telethon `
+            --hidden-import cryptg `
             --specpath "$raiz\build" --workpath "$raiz\build\work" --distpath "$raiz\build\exe" `
             "$raiz\baixador.py"
 

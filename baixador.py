@@ -20,10 +20,11 @@ import urllib.request
 import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlparse
 
 APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.2"
+APP_VERSAO = "1.3"
 CONGELADO = getattr(sys, "frozen", False)
 WINDOWS = os.name == "nt"
 
@@ -235,12 +236,17 @@ class Finalizar(PostProcessor):
 
 TELEGRAM_SITE = "https://t.me"
 TELEGRAM_RE = re.compile(
-    r"^https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?(?P<canal>[A-Za-z0-9_]+)/(?P<id>\d+)(?:/(?P<id2>\d+))?/?(?P<resto>[?#].*)?$",
+    r"^https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?(?P<canal>[A-Za-z0-9_]+)/(?P<id>\d+)(?:/(?P<id2>\d+))?(?:/(?P<id3>\d+))?/?(?P<resto>[?#].*)?$",
     re.I)
 
 
 class TelegramErro(Exception):
     """Erro já explicado em português."""
+
+
+from telegram_conta import ContaTelegram, ErroConta  # noqa: E402
+
+CONTA = ContaTelegram(PASTA_DADOS)
 
 
 def eh_telegram(url):
@@ -297,15 +303,53 @@ def ler_post_telegram(html, canal, msg_id):
     return autor, texto, itens
 
 
+def _opcoes_telegram(tarefa, opcoes):
+    """Fotos: sem conversão nenhuma, só salvar. Vídeos: passam pelos mesmos ajustes dos outros sites."""
+    op_foto = {k: v for k, v in opcoes.items() if k not in ("format_sort", "merge_output_format")}
+    op_foto.update(postprocessors=[], format="b", outtmpl=os.path.join(
+        os.path.dirname(opcoes["outtmpl"]), MODELO_NOME))
+    op_video = dict(opcoes)
+    if tarefa.modo == "auto":
+        op_video["format"] = "b"  # o Telegram entrega um único arquivo com vídeo e áudio
+    return op_foto, op_video
+
+
+def _salvar_item(tarefa, info, foto, op_foto, op_video, formato, aj):
+    with yt_dlp.YoutubeDL(op_foto if foto else op_video) as ydl:
+        ydl.add_post_processor(Finalizar(tarefa, "auto" if foto else tarefa.modo, formato,
+                                         False if foto else aj.get("gif")), when="after_move")
+        ydl.process_ie_result(info, download=True)
+
+
+def _sem_itens(grandes, so_fotos, logado):
+    if grandes:
+        if logado:
+            return "Não deu para baixar esse vídeo."
+        return ("Esse vídeo é grande demais para a versão web do Telegram. Entre na sua conta do Telegram em "
+                "Ajustes > Telegram para baixar vídeos de qualquer tamanho.")
+    if so_fotos:
+        return "Esse post só tem fotos. Escolha o modo Vídeo (auto) para baixá-las."
+    return "Esse post do Telegram não tem foto nem vídeo."
+
+
 def baixar_telegram(tarefa, opcoes, formato, aj):
     m = TELEGRAM_RE.match(tarefa.url.strip())
-    canal, msg_id = m.group("canal"), m.group("id2") or m.group("id")
-    if canal.lower() == "c":
-        raise TelegramErro("Links t.me/c/... são de chats ou canais privados, que só abrem com login no Telegram. "
-                           "Só dá para baixar de canais públicos (t.me/nome_do_canal/123).")
+    canal = m.group("canal")
+    numeros = [n for n in (m.group("id"), m.group("id2"), m.group("id3")) if n]
+    privado = canal.lower() == "c"
+    if privado and len(numeros) < 2:
+        raise TelegramErro("Link do Telegram incompleto. Copie o link do post de novo.")
+    chat_id = numeros[0] if privado else None
+    msg_id = numeros[-1]
     so_um = "single" in (m.group("resto") or "")
 
-    pagina = f"{TELEGRAM_SITE}/{canal}/{m.group('id')}" + (f"/{m.group('id2')}" if m.group("id2") else "")
+    if CONTA.logado():
+        return baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, so_um)
+    if privado:
+        raise TelegramErro("Esse link é de um canal ou grupo privado. Entre na sua conta do Telegram em "
+                           "Ajustes > Telegram para baixar.")
+
+    pagina = f"{TELEGRAM_SITE}/{canal}/" + "/".join(numeros)
     with yt_dlp.YoutubeDL(dict(opcoes, postprocessors=[])) as ydl:
         html = ydl.urlopen(pagina + "?embed=1&mode=tme").read().decode("utf-8", "replace")
     autor, texto, itens = ler_post_telegram(html, canal, msg_id)
@@ -321,21 +365,9 @@ def baixar_telegram(tarefa, opcoes, formato, aj):
     if tarefa.modo != "auto":  # áudio e mudo só fazem sentido para vídeo
         itens = [i for i in itens if i["tipo"] == "video"]
     if not itens:
-        if grandes:
-            raise TelegramErro("Esse vídeo é grande demais para a versão web do Telegram, que só libera vídeos "
-                               "menores sem login. Baixe pelo app do Telegram.")
-        if so_fotos:
-            raise TelegramErro("Esse post só tem fotos. Escolha o modo Vídeo (auto) para baixá-las.")
-        raise TelegramErro("Esse post do Telegram não tem foto nem vídeo.")
+        raise TelegramErro(_sem_itens(grandes, so_fotos, False))
 
-    # Fotos: sem conversão nenhuma, só salvar. Vídeos: passam pelos mesmos ajustes dos outros sites.
-    op_foto = {k: v for k, v in opcoes.items() if k not in ("format_sort", "merge_output_format")}
-    op_foto.update(postprocessors=[], format="b", outtmpl=os.path.join(
-        os.path.dirname(opcoes["outtmpl"]), MODELO_NOME))
-    op_video = dict(opcoes)
-    if tarefa.modo == "auto":
-        op_video["format"] = "b"  # o Telegram entrega um único mp4 com vídeo e áudio
-
+    op_foto, op_video = _opcoes_telegram(tarefa, opcoes)
     primeiro_erro = None
     for n, item in enumerate(itens, 1):
         if tarefa.parar:
@@ -349,19 +381,100 @@ def baixar_telegram(tarefa, opcoes, formato, aj):
         }
         if len(itens) > 1:
             info.update(playlist_index=n, n_entries=len(itens))
-        foto = item["tipo"] == "foto"
-        with yt_dlp.YoutubeDL(op_foto if foto else op_video) as ydl:
-            ydl.add_post_processor(Finalizar(tarefa, "auto" if foto else tarefa.modo, formato,
-                                             False if foto else aj.get("gif")), when="after_move")
+        try:
+            _salvar_item(tarefa, info, item["tipo"] == "foto", op_foto, op_video, formato, aj)
+        except yt_dlp.utils.DownloadError as e:
+            if tarefa.parar:
+                raise
+            primeiro_erro = primeiro_erro or e
+    if primeiro_erro and not tarefa.arquivos:
+        raise primeiro_erro
+
+
+def baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, so_um):
+    """Baixa pela conta do usuário: funciona em canais e grupos privados, em qualidade original."""
+    from telegram_conta import Cancelado, ErroConta, tipo_midia
+    try:
+        from telethon import errors as tg_erros
+        rpc_erro = tg_erros.RPCError
+    except ImportError:
+        raise TelegramErro("Faltou a biblioteca telethon nesta versão do programa.")
+
+    try:
+        texto, autor, msgs = CONTA.listar_post(canal, chat_id, msg_id, so_um)
+    except ErroConta as e:
+        raise TelegramErro(str(e))
+    except (tg_erros.ChannelPrivateError, tg_erros.ChatForbiddenError):
+        raise TelegramErro("Sua conta não tem acesso a esse canal ou grupo. Entre nele pelo Telegram e tente de novo.")
+    except rpc_erro as e:
+        raise TelegramErro(f"O Telegram recusou o pedido: {e}")
+    if so_um:
+        msgs = [x for x in msgs if x.id == int(msg_id)] or msgs
+
+    texto = " ".join(texto.split())
+    base_id = chat_id if chat_id else canal
+    titulo = texto[:100].rstrip() or f"{autor or canal} {msg_id}"
+    tarefa.update(titulo=titulo)
+
+    so_fotos = msgs and all(tipo_midia(x) == "foto" for x in msgs)
+    if tarefa.modo != "auto":
+        msgs = [x for x in msgs if tipo_midia(x) == "video"]
+    if not msgs:
+        raise TelegramErro(_sem_itens([], so_fotos, True))
+
+    op_foto, op_video = _opcoes_telegram(tarefa, opcoes)
+    op_foto["enable_file_urls"] = op_video["enable_file_urls"] = True
+    pasta = os.path.dirname(opcoes["outtmpl"])
+    temp = tempfile.mkdtemp(prefix=".shark-telegram-", dir=pasta)
+    primeiro_erro = None
+    try:
+        for n, msg in enumerate(msgs, 1):
+            if tarefa.parar:
+                raise yt_dlp.utils.DownloadCancelled("parado")
+            inicio = time.time()
+            parte = f"{n} de {len(msgs)}" if len(msgs) > 1 else ""
+
+            def progresso(atual, total, inicio=inicio, parte=parte):
+                passou = max(time.time() - inicio, 0.001)
+                vel = atual / passou
+                tarefa.update(estado="baixando", parte=parte, velocidade=vel, tamanho=total or None,
+                              porcentagem=min(100.0, atual * 100 / total) if total else 0.0,
+                              eta=(total - atual) / vel if total and vel else None)
+
             try:
-                ydl.process_ie_result(info, download=True)
+                caminho = CONTA.baixar_midia(msg, temp, progresso, lambda: tarefa.parar)
+            except Cancelado:
+                raise yt_dlp.utils.DownloadCancelled("parado")
+            except rpc_erro as e:
+                primeiro_erro = primeiro_erro or TelegramErro(f"O Telegram recusou o download: {e}")
+                continue
+            if not caminho or not os.path.exists(caminho):
+                continue
+            foto = tipo_midia(msg) == "foto"
+            ext = os.path.splitext(caminho)[1].lstrip(".").lower() or ("jpg" if foto else "mp4")
+            info = {
+                "id": f"{base_id}-{msg.id}", "title": titulo, "description": texto or None,
+                "channel": autor or None, "url": Path(caminho).as_uri(), "ext": ext,
+                "webpage_url": f"https://t.me/{canal}/" + (f"{chat_id}/" if chat_id else "") + str(msg.id),
+                "extractor": "telegram", "extractor_key": "Telegram",
+            }
+            if len(msgs) > 1:
+                info.update(playlist_index=n, n_entries=len(msgs))
+            try:
+                _salvar_item(tarefa, info, foto, op_foto, op_video, formato, aj)
             except yt_dlp.utils.DownloadError as e:
                 if tarefa.parar:
                     raise
                 primeiro_erro = primeiro_erro or e
+            finally:
+                try:
+                    os.remove(caminho)
+                except OSError:
+                    pass
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
     if primeiro_erro and not tarefa.arquivos:
         raise primeiro_erro
-
 
 # ---------------------------------------------------------------- tarefas
 
@@ -802,6 +915,8 @@ class Manipulador(BaseHTTPRequestHandler):
             self.responder(200, tarefas)
         elif rota == "/api/verificar-atualizacao":
             self.responder(200, verificar_atualizacao())
+        elif rota == "/api/telegram":
+            self.responder(200, CONTA.status())
         elif rota == "/api/info":
             self.responder(200, {"app": APP_NOME, "versao": APP_VERSAO, "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
                                  "pastaPadrao": pasta_padrao(), "ffmpeg": bool(shutil.which("ffmpeg")),
@@ -865,6 +980,26 @@ class Manipulador(BaseHTTPRequestHandler):
                             del TAREFAS[i]
                 salvar_historico()
                 self.responder(200, {"ok": True})
+            elif rota.startswith("/api/telegram/"):
+                acao = rota.rsplit("/", 1)[1]
+                try:
+                    if acao == "codigo":
+                        r = CONTA.enviar_codigo(dados.get("apiId", ""), dados.get("apiHash", ""), dados.get("telefone", ""))
+                    elif acao == "entrar":
+                        r = CONTA.entrar(dados.get("codigo"), dados.get("senha"))
+                    elif acao == "sair":
+                        r = CONTA.sair()
+                    else:
+                        return self.responder(404, {"erro": "não encontrado"})
+                except ErroConta as e:
+                    return self.responder(400, {"erro": str(e)})
+                except ImportError:
+                    return self.responder(500, {"erro": "Faltou a biblioteca telethon nesta versão do programa."})
+                except Exception as e:  # noqa: BLE001
+                    if "connect" in str(e).lower() or isinstance(e, (OSError, TimeoutError)):
+                        return self.responder(500, {"erro": "Sem conexão com o Telegram. Confira a internet."})
+                    return self.responder(500, {"erro": f"O Telegram recusou: {e}"})
+                self.responder(200, r)
             elif rota == "/api/atualizar":
                 self.responder(200, atualizar_ytdlp())
             else:

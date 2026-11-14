@@ -1,3 +1,5 @@
 yt-dlp[default]
 pywebview
 pyinstaller
+telethon
+cryptg

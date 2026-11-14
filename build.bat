@@ -25,6 +25,8 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --add-data "%RAIZ%index.html;." ^
   --collect-submodules yt_dlp ^
   --collect-all yt_dlp_ejs ^
+  --collect-submodules telethon ^
+  --hidden-import cryptg ^
   --specpath "%RAIZ%build" --workpath "%RAIZ%build\work" --distpath "%RAIZ%build\exe" ^
   "%RAIZ%baixador.py" || goto :erro
 
