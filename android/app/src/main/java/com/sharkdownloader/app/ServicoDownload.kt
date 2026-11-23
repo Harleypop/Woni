@@ -89,17 +89,25 @@ class ServicoDownload : Service() {
     private fun avisarConcluidos() {
         val daRodada = synchronized(Gerenciador.tarefas) { Gerenciador.tarefas.filter { it.id in vistos } }
         vistos.clear()
+        if (!getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("notificar", true)) return
         val recentes = daRodada.filter { it.estado == "ok" }
         val erros = daRodada.count { it.estado == "erro" }
         if (recentes.isEmpty() && erros == 0) return
         val texto = when {
-            recentes.size == 1 && erros == 0 -> recentes[0].arquivos.firstOrNull() ?: recentes[0].titulo
+            recentes.size == 1 && erros == 0 -> recentes[0].titulo.takeIf { it != recentes[0].url }
+                ?: recentes[0].arquivos.firstOrNull() ?: recentes[0].url
+            recentes.isEmpty() && erros == 1 -> daRodada.first { it.estado == "erro" }.let { "${it.titulo}: ${it.erro ?: ""}" }
             erros == 0 -> "${recentes.size} arquivos em Download/${Publicador.SUBPASTA}"
             else -> "Alguns downloads deram erro. Toque para ver."
         }
         val n = NotificationCompat.Builder(this, CANAL_CONCLUIDO)
             .setSmallIcon(R.drawable.ic_notificacao)
-            .setContentTitle(if (erros == 0) "Download concluído" else "Downloads terminaram")
+            .setContentTitle(when {
+                erros == 0 -> "Download concluído"
+                recentes.isEmpty() -> "Erro no download"
+                else -> "Downloads terminaram"
+            })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
             .setContentText(texto)
             .setAutoCancel(true)
             .setContentIntent(abrirApp())

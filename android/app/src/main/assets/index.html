@@ -91,6 +91,25 @@
   .item.erro .st span { white-space: normal; }
   .barra { height: 4px; border-radius: 2px; background: var(--trilho); margin-top: 8px; overflow: hidden; }
   .barra div { height: 100%; background: var(--destaque); transition: width .4s; }
+  .item .ico { overflow: hidden; }
+  .item .ico.capa { width: 64px; height: 40px; }
+  .item .ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .extras { display: flex; gap: 8px; margin-bottom: 10px; }
+  .botao.mini { height: 34px; padding: 0 12px; font-size: 13px; flex: 1; }
+  .botao.mini[aria-expanded="true"] { border-color: var(--destaque); color: var(--destaque); }
+  .previa { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .previa[hidden] { display: none; }
+  .previa img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--linha); flex: none; }
+  .previa .t { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .qualidades { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qualidades button { border: 1px solid var(--borda); background: var(--linha); border-radius: 10px; padding: 6px 10px; text-align: left; line-height: 1.25; }
+  .qualidades button small { display: block; color: var(--fraco); font-size: 11px; }
+  .qualidades button[aria-pressed="true"] { border-color: var(--destaque); background: var(--selecao); }
+  #qualidade-dica { margin: 6px 2px 10px; }
+  #opcoes-extra { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
+  #opcoes-extra[hidden], [hidden] { display: none !important; }
+  .tempos { display: flex; align-items: center; gap: 8px; color: var(--suave); }
+  .campo.tempo { flex: 0 1 100px; height: 40px; text-align: center; }
   .vazio { color: var(--suave); text-align: center; padding: 40px 16px; border: 1px dashed var(--borda); border-radius: 14px; }
   .vazio svg { width: 34px; height: 34px; color: var(--fraco); display: block; margin: 0 auto 8px; }
 
@@ -101,7 +120,7 @@
   .folha .puxador { width: 40px; height: 4px; border-radius: 2px; background: var(--borda); margin: 4px auto 10px; }
   .folha .cab { padding: 0 10px 8px; }
   .folha .cab .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .folha .cab .s { font-size: 12.5px; color: var(--fraco); word-break: break-word; margin-top: 2px; }
+  .folha .cab .s { font-size: 12.5px; color: var(--fraco); word-break: break-word; margin-top: 2px; white-space: pre-line; }
   .folha .cab .e { font-size: 13px; color: var(--erro); margin-top: 6px; white-space: pre-wrap; word-break: break-word; }
   .acao { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 13px 12px; border-radius: 10px; text-align: left; font-size: 15px; }
   .acao:active { background: var(--hover); }
@@ -168,6 +187,31 @@
       <button type="button" data-valor="mudo">Mudo</button>
     </div>
     <div class="resumo" id="resumo"></div>
+    <div class="extras">
+      <button class="botao mini" type="button" id="ver-qualidades">Ver qualidades</button>
+      <button class="botao mini" type="button" id="mais-opcoes" aria-expanded="false">Legenda e trecho</button>
+    </div>
+    <div class="previa" id="previa" hidden>
+      <img id="previa-img" alt="" referrerpolicy="no-referrer"><div style="min-width:0"><div class="t" id="previa-titulo"></div><div class="dica" id="previa-info" style="margin:2px 0 0"></div></div>
+    </div>
+    <div class="qualidades" id="qualidades"></div>
+    <div class="dica" id="qualidade-dica" hidden></div>
+    <div id="opcoes-extra" hidden>
+      <div id="linha-legendas">
+        <span class="rotulo">Legendas</span>
+        <div class="segmentado" data-chave="legendas">
+          <button type="button" data-valor="nao">sem</button><button type="button" data-valor="arquivo">arquivo .srt</button><button type="button" data-valor="embutir">embutida</button>
+        </div>
+      </div>
+      <div>
+        <span class="rotulo">Cortar um trecho (opcional)</span>
+        <div class="tempos">
+          de <input class="campo tempo" id="corte-inicio" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off" spellcheck="false">
+          até <input class="campo tempo" id="corte-fim" type="text" inputmode="numeric" placeholder="fim" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="dica">Em minutos:segundos, por exemplo 1:20 até 2:45. Vazio baixa tudo.</div>
+      </div>
+    </div>
     <button class="botao primario largo" type="submit">Baixar</button>
   </form>
 
@@ -244,6 +288,27 @@
       </div>
       <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
     </div>
+    <div>
+      <span class="rotulo">Legendas (padrão)</span>
+      <div class="segmentado" data-chave="legendas">
+        <button data-valor="nao">sem legenda</button><button data-valor="arquivo">arquivo .srt</button><button data-valor="embutir">embutida</button>
+      </div>
+      <div class="dica">Dá para trocar em cada download, em "Legenda e trecho".</div>
+    </div>
+    <div>
+      <span class="rotulo">Idioma da legenda</span>
+      <div class="segmentado grade tres" data-chave="legendasIdioma">
+        <button data-valor="pt">português</button><button data-valor="en">inglês</button><button data-valor="es">espanhol</button>
+        <button data-valor="pt+en">pt e en</button><button data-valor="todos">todos</button><button data-valor="pt" disabled style="visibility:hidden"></button>
+      </div>
+    </div>
+    <div>
+      <span class="rotulo">Legendas automáticas</span>
+      <div class="segmentado" data-chave="legendasAuto">
+        <button data-valor="true">usar se não houver outra</button><button data-valor="false">só feitas por pessoas</button>
+      </div>
+      <div class="dica">As automáticas são geradas pelo site (no YouTube, quase todo vídeo tem).</div>
+    </div>
   </div>
   <div class="grupo" data-grupo="audio" hidden>
     <div>
@@ -260,6 +325,13 @@
         <button data-valor="320">320k</button><button data-valor="256">256k</button><button data-valor="128">128k</button>
         <button data-valor="96">96k</button><button data-valor="64">64k</button>
       </div>
+    </div>
+    <div>
+      <span class="rotulo">Capa e dados na música</span>
+      <div class="segmentado" data-chave="capaAudio">
+        <button data-valor="true">sim</button><button data-valor="false">não</button>
+      </div>
+      <div class="dica">Coloca o título e o artista no arquivo, e a capa no mp3 e no m4a.</div>
     </div>
   </div>
   <div class="grupo" data-grupo="outros" hidden>
@@ -285,6 +357,37 @@
       <div class="segmentado" data-chave="playlist">
         <button data-valor="false">só o vídeo</button><button data-valor="true">playlist inteira</button>
       </div>
+      <div class="dica">Vale também para perfis e canais (YouTube, TikTok, Instagram…).</div>
+    </div>
+    <div>
+      <span class="rotulo">Máximo de itens da playlist ou perfil</span>
+      <div class="segmentado" data-chave="playlistMax">
+        <button data-valor="0">todos</button><button data-valor="10">10</button><button data-valor="25">25</button>
+        <button data-valor="50">50</button><button data-valor="100">100</button>
+      </div>
+    </div>
+    <div>
+      <span class="rotulo">Canal do Telegram (t.me/nome_do_canal)</span>
+      <div class="segmentado" data-chave="telegramQuantos">
+        <button data-valor="10">10</button><button data-valor="20">20</button><button data-valor="50">50</button>
+        <button data-valor="100">100</button><button data-valor="200">200</button>
+      </div>
+      <div class="dica">Quantos posts recentes baixar (fotos e vídeos). Só canais públicos.</div>
+    </div>
+    <div>
+      <span class="rotulo">Limite de velocidade (por download)</span>
+      <div class="segmentado grade tres" data-chave="limite">
+        <button data-valor="0">sem limite</button><button data-valor="500">500 KB/s</button><button data-valor="1024">1 MB/s</button>
+        <button data-valor="2048">2 MB/s</button><button data-valor="5120">5 MB/s</button><button data-valor="10240">10 MB/s</button>
+      </div>
+      <div class="dica">Para não gastar a internet toda (ou o plano de dados) de uma vez.</div>
+    </div>
+    <div>
+      <span class="rotulo">Avisar quando terminar</span>
+      <div class="segmentado" data-chave="notificar">
+        <button data-valor="true">sim</button><button data-valor="false">não</button>
+      </div>
+      <div class="dica">Mostra uma notificação quando os downloads acabam.</div>
     </div>
     <div>
       <span class="rotulo">Detectar link copiado</span>
@@ -310,7 +413,9 @@
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
-  audioFormato: "mp3", bitrate: "320", gif: true, playlist: false, simultaneos: 2, detectar: true
+  audioFormato: "mp3", bitrate: "320", gif: true, playlist: false, simultaneos: 2, detectar: true,
+  legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
+  limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true
 };
 const CHAVE = "shark-downloader:ajustes";
 const $ = s => document.querySelector(s);
@@ -339,8 +444,10 @@ function resumo() {
   if (ajustes.modo === "audio")
     return `Só o som: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
   const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
-  return (ajustes.modo === "mudo" ? "Vídeo sem som: " : "Vídeo com som: ") + `${q}, ${ajustes.codec}, ${ajustes.formato}.`;
+  const leg = { arquivo: ", legenda .srt", embutir: ", legenda embutida" }[ajustes.legendas] || "";
+  return (ajustes.modo === "mudo" ? "Vídeo sem som: " : "Vídeo com som: ") + `${q}, ${ajustes.codec}, ${ajustes.formato}${leg}.`;
 }
+function enviarPreferencias() { try { ponte.preferencias(JSON.stringify({ notificar: ajustes.notificar })); } catch {} }
 function pintar() {
   $$(".segmentado[data-chave]").forEach(g => {
     const v = String(ajustes[g.dataset.chave]);
@@ -348,10 +455,13 @@ function pintar() {
   });
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
   $("#resumo").textContent = resumo();
+  $("#linha-legendas").hidden = ajustes.modo === "audio";
+  pintarQualidades();
 }
 $$(".segmentado[data-chave]").forEach(g => g.addEventListener("click", e => {
   const b = e.target.closest("button[data-valor]"); if (!b) return;
   ajustes[g.dataset.chave] = decodificar(b.dataset.valor); salvar(); pintar();
+  if (g.dataset.chave === "notificar") enviarPreferencias();
 }));
 $("#abas").addEventListener("click", e => {
   const b = e.target.closest("button[data-aba]"); if (!b) return;
@@ -371,11 +481,91 @@ window.voltar = () => {
 $("#j-acoes").addEventListener("click", e => { if (e.target.id === "j-acoes") $("#j-acoes").hidden = true; });
 
 // ---------- ações principais
+// ---------- qualidades do link (só para o próximo download)
+let formatos = null, formatosUrl = "", escolhido = null, lendo = "";
+function limparQualidades() {
+  formatos = null; formatosUrl = ""; escolhido = null;
+  $("#previa").hidden = true; pintarQualidades();
+}
+function pintarQualidades() {
+  const caixa = $("#qualidades"); caixa.replaceChildren();
+  const dica = $("#qualidade-dica");
+  const mostrar = t => { dica.textContent = t; dica.hidden = !t; };
+  if (!formatos) { mostrar(""); return; }
+  if (formatos.telegram) { mostrar("No Telegram, o Shark baixa sempre a melhor qualidade disponível."); return; }
+  if (formatos.playlist) { mostrar(`É uma playlist com ${formatos.playlist} itens: usa a qualidade dos Ajustes em todos.`); return; }
+  const lista = formatos.opcoes.filter(o => ajustes.modo === "audio" ? o.tipo === "audio" : true);
+  const padrao = el("button", "", "padrão dos Ajustes"); padrao.type = "button";
+  padrao.append(el("small", "", resumo().replace(/\.$/, "").replace(/^[^:]*: /, "")));
+  padrao.setAttribute("aria-pressed", String(!escolhido));
+  padrao.onclick = () => { escolhido = null; pintarQualidades(); };
+  caixa.append(padrao);
+  for (const o of lista) {
+    const b = el("button", "", o.rotulo); b.type = "button";
+    b.append(el("small", "", [o.detalhe, o.tamanho ? "~" + bytes(o.tamanho) : ""].filter(Boolean).join(" · ")));
+    b.setAttribute("aria-pressed", String(!!escolhido && escolhido.format === o.format));
+    b.onclick = () => {
+      escolhido = o;
+      if (o.tipo === "audio" && ajustes.modo !== "audio") { ajustes.modo = "audio"; salvar(); pintar(); return; }
+      pintarQualidades();
+    };
+    caixa.append(b);
+  }
+  mostrar(lista.length ? "Os tamanhos são aproximados." : "O site não informou as qualidades: vai a dos Ajustes.");
+}
+$("#ver-qualidades").onclick = () => {
+  const url = $("#url").value.trim();
+  if (!url) { toast("Cole um link primeiro"); return; }
+  if (lendo) return;
+  lendo = url;
+  const b = $("#ver-qualidades"); b.disabled = true; b.textContent = "Lendo o link…";
+  const { modo, ...resto } = ajustes;
+  ponte.formatos(url, JSON.stringify(resto));
+};
+window.formatosProntos = (url, texto) => {
+  lendo = "";
+  const b = $("#ver-qualidades"); b.disabled = false; b.textContent = "Ver qualidades";
+  const r = json(texto, { erro: "Não deu para ler o link." });
+  if (url !== $("#url").value.trim()) return; // o link mudou enquanto lia
+  if (r.erro) { toast(r.erro, 5000); return; }
+  formatos = r; formatosUrl = url; escolhido = null;
+  if (r.titulo) {
+    $("#previa").hidden = false;
+    $("#previa-titulo").textContent = r.titulo;
+    $("#previa-img").hidden = !r.miniatura;
+    if (r.miniatura) $("#previa-img").src = r.miniatura;
+    $("#previa-info").textContent = [r.duracao ? duracao(r.duracao) : "", site(url)].filter(Boolean).join(" · ");
+  }
+  pintarQualidades();
+};
+function duracao(s) {
+  s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+$("#url").addEventListener("input", () => { if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades(); });
+$("#mais-opcoes").onclick = () => {
+  const abrir = $("#opcoes-extra").hidden;
+  $("#opcoes-extra").hidden = !abrir; $("#mais-opcoes").setAttribute("aria-expanded", String(abrir));
+};
+function usarLink(url) { $("#url").value = url; if (url !== formatosUrl) limparQualidades(); }
+
+function extrasDoDownload(url) {
+  const extras = {};
+  if (escolhido && formatosUrl === url) {
+    if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
+    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
+  }
+  const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
+  if (inicio || fim) extras.corte = { inicio: inicio || null, fim: fim || null };
+  return extras;
+}
 function baixar(url) {
   const { modo, ...resto } = ajustes;
-  const erro = ponte.baixar(url, modo, JSON.stringify(resto));
+  const erro = ponte.baixar(url, modo, JSON.stringify(Object.assign(resto, extrasDoDownload(url))));
   if (erro) { toast(erro, 4000); return false; }
-  atualizarLista(); return true;
+  $("#corte-inicio").value = ""; $("#corte-fim").value = "";
+  limparQualidades(); atualizarLista(); return true;
 }
 $("#form").addEventListener("submit", e => {
   e.preventDefault();
@@ -386,7 +576,7 @@ $("#form").addEventListener("submit", e => {
 $("#colar").onclick = () => {
   const texto = (ponte.colar() || "").trim();
   if (!texto) { toast("Área de transferência vazia"); return; }
-  $("#url").value = (texto.match(/https?:\/\/\S+/i) || [texto])[0];
+  usarLink((texto.match(/https?:\/\/\S+/i) || [texto])[0]);
 };
 $("#b-downloads").onclick = () => ponte.abrirDownloads();
 $("#restaurar").onclick = () => { const modo = ajustes.modo; ajustes = Object.assign({}, PADRAO, { modo }); salvar(); pintar(); toast("Ajustes restaurados"); };
@@ -400,7 +590,7 @@ window.linkRecebido = () => {
   const url = ponte.linkCompartilhado();
   if (!url) return;
   window.voltar(); window.voltar();
-  $("#url").value = url; ultimoClip = url;
+  usarLink(url); ultimoClip = url;
   $("#faixa-link").hidden = true;
   toast("Link recebido. Escolha o modo e toque em Baixar.", 3500);
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -416,7 +606,7 @@ window.voltou = () => {
   $("#faixa-link").hidden = false;
 };
 $("#faixa-link-fechar").onclick = () => $("#faixa-link").hidden = true;
-$("#faixa-link-usar").onclick = () => { $("#url").value = $("#faixa-link-url").textContent; $("#faixa-link").hidden = true; };
+$("#faixa-link-usar").onclick = () => { usarLink($("#faixa-link-url").textContent); $("#faixa-link").hidden = true; };
 
 // ---------- lista
 const ATIVOS = new Set(["fila", "baixando", "processando"]);
@@ -470,15 +660,26 @@ function status(t) {
   }
   return st;
 }
+const capasRuins = new Set();
+function tituloDe(t) {
+  return t.titulo && t.titulo !== t.url ? t.titulo : (t.arquivos.length ? t.arquivos.join(", ") : t.url);
+}
 function desenhar() {
   const ul = $("#lista"); ul.replaceChildren();
   const visiveis = tarefas.filter(FILTROS[filtro]);
   for (const t of visiveis) {
     const li = el("li", "item " + t.estado); li.dataset.id = t.id;
-    const ic = el("span", "ico"); ic.append(icone(ICONES[tipo(t)]));
+    const ic = el("span", "ico");
+    if (t.miniatura && !capasRuins.has(t.miniatura)) {
+      ic.classList.add("capa");
+      const img = el("img"); img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = t.miniatura;
+      img.onerror = () => { capasRuins.add(t.miniatura); ic.classList.remove("capa"); ic.replaceChildren(icone(ICONES[tipo(t)])); };
+      ic.append(img);
+    } else ic.append(icone(ICONES[tipo(t)]));
     const txt = el("div", "txt");
-    txt.append(el("div", "t", t.arquivos.length ? t.arquivos.join(", ") : t.titulo));
-    txt.append(el("div", "s", `${NOMES_MODO[t.modo]} · ${site(t.url)}`));
+    txt.append(el("div", "t", tituloDe(t)));
+    txt.append(el("div", "s", [NOMES_MODO[t.modo], site(t.url), t.trecho ? "trecho" : "",
+      t.arquivos.length > 1 ? t.arquivos.length + " arquivos" : ""].filter(Boolean).join(" · ")));
     txt.append(status(t));
     if (ATIVOS.has(t.estado)) {
       const b = el("div", "barra"), f = el("div");
@@ -520,8 +721,8 @@ $("#lista").addEventListener("touchstart", e => {
 
 function abrirAcoes(t) {
   atual = t.id;
-  $("#acoes-titulo").textContent = t.arquivos.length ? t.arquivos.join(", ") : t.titulo;
-  $("#acoes-sub").textContent = t.url;
+  $("#acoes-titulo").textContent = tituloDe(t);
+  $("#acoes-sub").textContent = (t.arquivos.length ? t.arquivos.join("\n") + "\n" : "") + t.url;
   $("#acoes-erro").hidden = t.estado !== "erro";
   $("#acoes-erro").textContent = (t.erro || "") + (t.detalhe ? "\n\n" + t.detalhe : "");
   const ok = t.estado === "ok", ativo = ATIVOS.has(t.estado);
@@ -573,7 +774,7 @@ function atualizarInfo() {
 
 setInterval(atualizarLista, 600);
 setInterval(atualizarInfo, 1500);
-pintar(); atualizarLista(); atualizarInfo(); window.voltou();
+pintar(); atualizarLista(); atualizarInfo(); enviarPreferencias(); window.voltou();
 </script>
 </body>
 </html>
