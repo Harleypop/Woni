@@ -30,14 +30,18 @@ jobs:
         shell: pwsh
         run: |
           $raiz = (Get-Location).Path
+          # Número do build: o programa usa para saber se há versão nova no GitHub.
+          "BUILD = ${{ github.run_number }}" | Out-File -Encoding ascii build_info.py
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
             --name "Shark Downloader" `
             --icon "$raiz\icone.ico" `
             --add-data "$raiz\index.html;." `
+            --add-data "$raiz\icone.ico;." `
             --collect-submodules yt_dlp `
             --collect-all yt_dlp_ejs `
             --collect-submodules telethon `
             --hidden-import cryptg `
+            --hidden-import pystray._win32 `
             --specpath "$raiz\build" --workpath "$raiz\build\work" --distpath "$raiz\build\exe" `
             "$raiz\baixador.py"
 

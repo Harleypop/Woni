@@ -21,11 +21,15 @@ import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.3"
+APP_VERSAO = "1.4"
 CONGELADO = getattr(sys, "frozen", False)
+try:
+    from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
+except ImportError:
+    BUILD = 0
 WINDOWS = os.name == "nt"
 
 # Pasta do .exe (ou do script). Quando congelado, ffmpeg.exe/ffprobe.exe ficam ao lado do .exe.
@@ -117,7 +121,33 @@ AJUSTES_PADRAO = {
     "qualidade": "1080", "codec": "h264", "formato": "auto",
     "audioFormato": "mp3", "bitrate": "320",
     "pasta": "", "gif": True, "playlist": False, "cookies": "", "simultaneos": 3,
+    "legendas": "nao", "legendasIdioma": "pt", "legendasAuto": True, "capaAudio": True,
+    "limite": "0", "playlistMax": "0", "telegramQuantos": "20",
 }
+IDIOMAS_LEGENDA = {"pt": ["pt.*"], "en": ["en.*"], "es": ["es.*"], "pt+en": ["pt.*", "en.*"], "todos": ["all", "-live_chat"]}
+FORMATOS_CAPA = {"mp3", "m4a", "opus", "ogg", "melhor"}  # wav não aceita capa
+
+
+def segundos(v):
+    """'1:20', '01:02:03', '95' ou 95 -> segundos (float). Vazio -> None."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    partes = str(v).strip().replace(",", ".").split(":")
+    try:
+        total = 0.0
+        for p in partes:
+            total = total * 60 + float(p or 0)
+        return total
+    except ValueError:
+        raise ValueError(f"Tempo inválido: {v}. Use minutos:segundos, por exemplo 1:20.")
+
+
+def rotulo_tempo(s):
+    s = int(s)
+    h, m, ss = s // 3600, s % 3600 // 60, s % 60
+    return f"{h}h{m:02d}m{ss:02d}s" if h else f"{m}m{ss:02d}s"
 NAVEGADORES = {"chrome", "edge", "firefox", "brave", "opera"}
 MODELO_NOME = "%(title).150B [%(id)s].%(ext)s"
 
@@ -129,10 +159,17 @@ def pasta_padrao():
 def montar_opcoes(modo, aj):
     """Traduz modo + ajustes da interface em opções do yt-dlp."""
     pasta = os.path.expanduser(aj.get("pasta") or "") or pasta_padrao()
-    modelo = MODELO_NOME
+    sufixo = ""
     if modo == "mudo":
         # Nome próprio para não sobrescrever (nem ser confundido com) a versão normal.
-        modelo = "%(title).150B (mudo) [%(id)s].%(ext)s"
+        sufixo += " (mudo)"
+    corte = aj.get("corte") or {}
+    inicio, fim = segundos(corte.get("inicio")), segundos(corte.get("fim"))
+    if inicio is not None or fim is not None:
+        if inicio is not None and fim is not None and fim <= inicio:
+            raise ValueError("O fim do trecho precisa vir depois do início.")
+        sufixo += f" (trecho {rotulo_tempo(inicio or 0)}-{rotulo_tempo(fim) if fim is not None else 'fim'})"
+    modelo = f"%(title).150B{sufixo} [%(id)s].%(ext)s"
     opcoes = {
         "outtmpl": os.path.join(pasta, modelo),
         "windowsfilenames": True,
@@ -146,6 +183,16 @@ def montar_opcoes(modo, aj):
     }
     if aj.get("cookies") in NAVEGADORES:
         opcoes["cookiesfrombrowser"] = (aj["cookies"],)
+    limite = int(aj.get("limite") or 0)  # KB/s por download
+    if limite > 0:
+        opcoes["ratelimit"] = limite * 1024
+    maximo = int(aj.get("playlistMax") or 0)
+    if maximo > 0:
+        opcoes["playlistend"] = maximo
+    if inicio is not None or fim is not None:
+        opcoes["download_ranges"] = yt_dlp.utils.download_range_func(
+            None, [(inicio or 0, fim if fim is not None else float("inf"))])
+        opcoes["force_keyframes_at_cuts"] = True  # corte no segundo exato (reconverte as pontas)
 
     formato = aj.get("formato", "auto")
     codec = aj.get("codec", "h264")
@@ -181,6 +228,28 @@ def montar_opcoes(modo, aj):
         opcoes["format"] = "bv*/b"
     else:
         raise ValueError("modo inválido")
+
+    escolhido = aj.get("formatoEscolhido")  # qualidade escolhida na lista do link (só para aquele download)
+    if escolhido:
+        opcoes["format"] = escolhido + ("" if modo == "audio" else "/" + opcoes["format"])
+
+    legendas = aj.get("legendas", "nao")
+    if legendas in ("arquivo", "embutir") and modo != "audio":
+        idioma = aj.get("legendasIdioma", "pt")
+        opcoes.update(writesubtitles=True, subtitleslangs=IDIOMAS_LEGENDA.get(idioma, [idioma + ".*"]),
+                      # Automáticas em "todos" seriam dezenas de traduções (e o YouTube bloqueia).
+                      writeautomaticsub=bool(aj.get("legendasAuto", True)) and idioma != "todos")
+        if legendas == "embutir":
+            opcoes["postprocessors"].append({"key": "FFmpegEmbedSubtitle", "already_have_subtitle": False})
+        else:
+            opcoes["postprocessors"].append({"key": "FFmpegSubtitlesConvertor", "format": "srt", "when": "before_dl"})
+
+    if modo == "audio" and aj.get("capaAudio", True):
+        opcoes["postprocessors"].append({"key": "FFmpegMetadata", "add_metadata": True, "add_chapters": False})
+        if aj.get("audioFormato", "mp3") in FORMATOS_CAPA:
+            opcoes["writethumbnail"] = True
+            opcoes["outtmpl"] = {"default": opcoes["outtmpl"], "pl_thumbnail": ""}
+            opcoes["postprocessors"].append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
     return opcoes, pasta, formato
 
 
@@ -249,8 +318,22 @@ from telegram_conta import ContaTelegram, ErroConta  # noqa: E402
 CONTA = ContaTelegram(PASTA_DADOS)
 
 
+# Canal inteiro: t.me/nome_do_canal (sem número de post).
+TELEGRAM_CANAL_RE = re.compile(
+    r"^https?://(?:www\.)?(?:t|telegram)\.me/(?:s/)?(?P<canal>[A-Za-z][A-Za-z0-9_]{3,})/?(?:[?#].*)?$", re.I)
+TELEGRAM_RESERVADOS = {"joinchat", "addstickers", "addemoji", "addlist", "addtheme", "share", "proxy", "socks",
+                       "login", "setlanguage", "boost", "contact", "invoice", "confirmphone", "iv", "nft", "giftcode"}
+
+
+def canal_telegram(url):
+    m = TELEGRAM_CANAL_RE.match((url or "").strip())
+    if m and m.group("canal").lower() not in TELEGRAM_RESERVADOS:
+        return m.group("canal")
+    return None
+
+
 def eh_telegram(url):
-    return bool(TELEGRAM_RE.match((url or "").strip()))
+    return bool(TELEGRAM_RE.match((url or "").strip())) or bool(canal_telegram(url))
 
 
 def _texto_limpo(classe, html):
@@ -281,8 +364,11 @@ def ler_post_telegram(html, canal, msg_id):
             item = {"tipo": "foto", "id": item_id, "url": u.group(1) if u else None}
         else:
             fim = html.find("</a>", m.end())
-            u = re.search(r'<video[^>]+src="([^"]+)"', html[m.end():fim if fim != -1 else None])
-            item = {"tipo": "video", "id": item_id, "url": u.group(1) if u else None}
+            corpo = html[m.end():fim if fim != -1 else None]
+            u = re.search(r'<video[^>]+src="([^"]+)"', corpo)
+            capa = re.search(r"tgme_widget_message_video_thumb\"[^>]*background-image:url\('([^']+)'\)", corpo)
+            item = {"tipo": "video", "id": item_id, "url": u.group(1) if u else None,
+                    "capa": capa.group(1) if capa else None}
         if item["url"]:
             item["url"] = item["url"].replace("&amp;", "&")
             if item["url"].startswith("//"):
@@ -303,11 +389,21 @@ def ler_post_telegram(html, canal, msg_id):
     return autor, texto, itens
 
 
+def eh_imagem(caminho):
+    return caminho.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+
+
+def pasta_de(opcoes):
+    modelo = opcoes["outtmpl"]
+    return os.path.dirname(modelo["default"] if isinstance(modelo, dict) else modelo)
+
+
 def _opcoes_telegram(tarefa, opcoes):
     """Fotos: sem conversão nenhuma, só salvar. Vídeos: passam pelos mesmos ajustes dos outros sites."""
-    op_foto = {k: v for k, v in opcoes.items() if k not in ("format_sort", "merge_output_format")}
-    op_foto.update(postprocessors=[], format="b", outtmpl=os.path.join(
-        os.path.dirname(opcoes["outtmpl"]), MODELO_NOME))
+    sem = ("format_sort", "merge_output_format", "download_ranges", "force_keyframes_at_cuts",
+           "writesubtitles", "writeautomaticsub", "writethumbnail", "ratelimit")
+    op_foto = {k: v for k, v in opcoes.items() if k not in sem}
+    op_foto.update(postprocessors=[], format="b", outtmpl=os.path.join(pasta_de(opcoes), MODELO_NOME))
     op_video = dict(opcoes)
     if tarefa.modo == "auto":
         op_video["format"] = "b"  # o Telegram entrega um único arquivo com vídeo e áudio
@@ -332,7 +428,25 @@ def _sem_itens(grandes, so_fotos, logado):
     return "Esse post do Telegram não tem foto nem vídeo."
 
 
+def _titulo_post(texto, nome, msg_id):
+    texto = " ".join((texto or "").split())
+    return texto[:100].rstrip() or f"{nome} {msg_id}"
+
+
+def _quantos_posts(aj):
+    try:
+        return max(1, min(1000, int(aj.get("telegramQuantos") or 20)))
+    except (TypeError, ValueError):
+        return 20
+
+
 def baixar_telegram(tarefa, opcoes, formato, aj):
+    canal_inteiro = canal_telegram(tarefa.url)
+    if canal_inteiro:
+        if CONTA.logado():
+            return baixar_canal_conta(tarefa, opcoes, formato, aj, canal_inteiro)
+        return baixar_canal_web(tarefa, opcoes, formato, aj, canal_inteiro)
+
     m = TELEGRAM_RE.match(tarefa.url.strip())
     canal = m.group("canal")
     numeros = [n for n in (m.group("id"), m.group("id2"), m.group("id3")) if n]
@@ -356,20 +470,31 @@ def baixar_telegram(tarefa, opcoes, formato, aj):
     if so_um and any(i["id"] == msg_id for i in itens):
         itens = [i for i in itens if i["id"] == msg_id]
 
-    titulo = (texto[:100].rstrip() if texto else "") or f"{autor or canal} {msg_id}"
+    titulo = _titulo_post(texto, autor or canal, msg_id)
     tarefa.update(titulo=titulo)
-
     grandes = [i for i in itens if not i["url"]]
     itens = [i for i in itens if i["url"]]
     so_fotos = itens and all(i["tipo"] == "foto" for i in itens)
-    if tarefa.modo != "auto":  # áudio e mudo só fazem sentido para vídeo
-        itens = [i for i in itens if i["tipo"] == "video"]
-    if not itens:
+    entradas = [(titulo, texto, autor, i) for i in itens]
+    if not _baixar_itens_web(tarefa, canal, entradas, opcoes, formato, aj):
         raise TelegramErro(_sem_itens(grandes, so_fotos, False))
 
+
+def _capa_item(item):
+    return item.get("capa") or (item["url"] if item["tipo"] == "foto" else None)
+
+
+def _baixar_itens_web(tarefa, canal, entradas, opcoes, formato, aj):
+    """Baixa itens lidos das páginas públicas. Devolve False se não sobrou nada para baixar no modo escolhido."""
+    if tarefa.modo != "auto":  # áudio e mudo só fazem sentido para vídeo
+        entradas = [e for e in entradas if e[3]["tipo"] == "video"]
+    if not entradas:
+        return False
+    if not tarefa.miniatura:
+        tarefa.update(miniatura=next((_capa_item(e[3]) for e in entradas if _capa_item(e[3])), None))
     op_foto, op_video = _opcoes_telegram(tarefa, opcoes)
     primeiro_erro = None
-    for n, item in enumerate(itens, 1):
+    for n, (titulo, texto, autor, item) in enumerate(entradas, 1):
         if tarefa.parar:
             raise yt_dlp.utils.DownloadCancelled("parado")
         info = {
@@ -379,8 +504,8 @@ def baixar_telegram(tarefa, opcoes, formato, aj):
             "webpage_url": f"{TELEGRAM_SITE}/{canal}/{item['id']}",
             "extractor": "telegram", "extractor_key": "Telegram",
         }
-        if len(itens) > 1:
-            info.update(playlist_index=n, n_entries=len(itens))
+        if len(entradas) > 1:
+            info.update(playlist_index=n, n_entries=len(entradas))
         try:
             _salvar_item(tarefa, info, item["tipo"] == "foto", op_foto, op_video, formato, aj)
         except yt_dlp.utils.DownloadError as e:
@@ -389,50 +514,138 @@ def baixar_telegram(tarefa, opcoes, formato, aj):
             primeiro_erro = primeiro_erro or e
     if primeiro_erro and not tarefa.arquivos:
         raise primeiro_erro
+    return True
+
+
+def ler_canal_web(html, canal):
+    """Lê uma página t.me/s/canal: devolve (nome do canal, [(id, autor, texto, itens)], menor id da página)."""
+    nome = _texto_limpo("tgme_channel_info_header_title", html)
+    posts, ids = [], []
+    for bloco in re.split(r'(?=<div class="tgme_widget_message_wrap)', html)[1:]:
+        m = re.search(r'data-post="[^"/]+/(\d+)"', bloco)
+        if not m:
+            continue
+        pid = m.group(1)
+        ids.append(int(pid))
+        try:
+            autor, texto, itens = ler_post_telegram(bloco, canal, pid)
+        except TelegramErro:
+            continue
+        itens = [i for i in itens if i["url"]]
+        if itens:
+            posts.append((int(pid), autor, texto, itens))
+    return nome, posts, (min(ids) if ids else None)
+
+
+def baixar_canal_web(tarefa, opcoes, formato, aj, canal):
+    """Últimos N posts com foto/vídeo de um canal público, pela página t.me/s/canal (sem login)."""
+    quantos = _quantos_posts(aj)
+    tarefa.update(titulo=f"Canal {canal}", titulo_fixo=True)
+    posts, nome, antes = {}, "", None
+    with yt_dlp.YoutubeDL(dict(opcoes, postprocessors=[])) as ydl:
+        for pagina in range(60):
+            if tarefa.parar:
+                raise yt_dlp.utils.DownloadCancelled("parado")
+            url = f"{TELEGRAM_SITE}/s/{canal}" + (f"?before={antes}" if antes else "")
+            html = ydl.urlopen(url).read().decode("utf-8", "replace")
+            nome_pag, lidos, menor = ler_canal_web(html, canal)
+            nome = nome or nome_pag
+            if menor is None:
+                if pagina == 0:
+                    raise TelegramErro("Esse link não é de um canal público do Telegram (ou o canal não deixa ver "
+                                       "as mensagens na web). Se for privado, entre na sua conta em Ajustes > Telegram.")
+                break
+            for pid, autor, texto, itens in lidos:
+                if tarefa.modo != "auto":  # áudio/mudo: só posts com vídeo contam
+                    itens = [i for i in itens if i["tipo"] == "video"]
+                if itens:
+                    posts[pid] = (autor, texto, itens)
+            if len(posts) >= quantos or (antes is not None and menor >= antes) or menor <= 1:
+                break
+            antes = menor
+    escolhidos = sorted(posts.items(), reverse=True)[:quantos]
+    nome = nome or canal
+    tarefa.update(titulo=f"{nome} · últimos {len(escolhidos)} posts")
+    entradas = [(_titulo_post(texto, nome, pid), texto, autor or nome, item)
+                for pid, (autor, texto, itens) in escolhidos for item in itens]
+    if not _baixar_itens_web(tarefa, canal, entradas, opcoes, formato, aj):
+        raise TelegramErro("Não achei posts com " + ("vídeo" if tarefa.modo != "auto" else "foto ou vídeo") +
+                           " nesse canal.")
+
+
+def _erros_telethon():
+    try:
+        from telethon import errors as tg_erros
+    except ImportError:
+        raise TelegramErro("Faltou a biblioteca telethon nesta versão do programa.")
+    return tg_erros
 
 
 def baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, so_um):
     """Baixa pela conta do usuário: funciona em canais e grupos privados, em qualidade original."""
-    from telegram_conta import Cancelado, ErroConta, tipo_midia
-    try:
-        from telethon import errors as tg_erros
-        rpc_erro = tg_erros.RPCError
-    except ImportError:
-        raise TelegramErro("Faltou a biblioteca telethon nesta versão do programa.")
-
+    from telegram_conta import tipo_midia
+    tg_erros = _erros_telethon()
     try:
         texto, autor, msgs = CONTA.listar_post(canal, chat_id, msg_id, so_um)
     except ErroConta as e:
         raise TelegramErro(str(e))
     except (tg_erros.ChannelPrivateError, tg_erros.ChatForbiddenError):
         raise TelegramErro("Sua conta não tem acesso a esse canal ou grupo. Entre nele pelo Telegram e tente de novo.")
-    except rpc_erro as e:
+    except tg_erros.RPCError as e:
         raise TelegramErro(f"O Telegram recusou o pedido: {e}")
     if so_um:
         msgs = [x for x in msgs if x.id == int(msg_id)] or msgs
 
-    texto = " ".join(texto.split())
-    base_id = chat_id if chat_id else canal
-    titulo = texto[:100].rstrip() or f"{autor or canal} {msg_id}"
+    titulo = _titulo_post(texto, autor or canal, msg_id)
     tarefa.update(titulo=titulo)
-
     so_fotos = msgs and all(tipo_midia(x) == "foto" for x in msgs)
-    if tarefa.modo != "auto":
-        msgs = [x for x in msgs if tipo_midia(x) == "video"]
-    if not msgs:
+    entradas = [(titulo, " ".join((texto or "").split()), autor, x) for x in msgs]
+    if not _baixar_msgs_conta(tarefa, canal, chat_id, entradas, opcoes, formato, aj):
         raise TelegramErro(_sem_itens([], so_fotos, True))
+
+
+def baixar_canal_conta(tarefa, opcoes, formato, aj, canal):
+    """Últimos N posts com foto/vídeo de um canal, pela conta."""
+    tg_erros = _erros_telethon()
+    quantos = _quantos_posts(aj)
+    tarefa.update(titulo=f"Canal {canal}", titulo_fixo=True)
+    try:
+        nome, msgs = CONTA.listar_canal(canal, quantos, so_video=tarefa.modo != "auto")
+    except ErroConta as e:
+        raise TelegramErro(str(e))
+    except (tg_erros.ChannelPrivateError, tg_erros.ChatForbiddenError):
+        raise TelegramErro("Sua conta não tem acesso a esse canal ou grupo. Entre nele pelo Telegram e tente de novo.")
+    except tg_erros.RPCError as e:
+        raise TelegramErro(f"O Telegram recusou o pedido: {e}")
+    nome = nome or canal
+    posts = len({x.grouped_id or ("m", x.id) for x in msgs})
+    tarefa.update(titulo=f"{nome} · últimos {posts} posts")
+    entradas = [(_titulo_post(x.message, nome, x.id), " ".join((x.message or "").split()), nome, x) for x in msgs]
+    if not _baixar_msgs_conta(tarefa, canal, None, entradas, opcoes, formato, aj):
+        raise TelegramErro("Não achei posts com " + ("vídeo" if tarefa.modo != "auto" else "foto ou vídeo") +
+                           " nesse canal.")
+
+
+def _baixar_msgs_conta(tarefa, canal, chat_id, entradas, opcoes, formato, aj):
+    """Baixa mensagens pela conta e passa cada arquivo pelo yt-dlp (modos, formato, corte)."""
+    from telegram_conta import Cancelado, tipo_midia
+    tg_erros = _erros_telethon()
+    if tarefa.modo != "auto":
+        entradas = [e for e in entradas if tipo_midia(e[3]) == "video"]
+    if not entradas:
+        return False
 
     op_foto, op_video = _opcoes_telegram(tarefa, opcoes)
     op_foto["enable_file_urls"] = op_video["enable_file_urls"] = True
-    pasta = os.path.dirname(opcoes["outtmpl"])
-    temp = tempfile.mkdtemp(prefix=".shark-telegram-", dir=pasta)
+    temp = tempfile.mkdtemp(prefix=".shark-telegram-", dir=pasta_de(opcoes))
+    base_id = chat_id if chat_id else canal
     primeiro_erro = None
     try:
-        for n, msg in enumerate(msgs, 1):
+        for n, (titulo, texto, autor, msg) in enumerate(entradas, 1):
             if tarefa.parar:
                 raise yt_dlp.utils.DownloadCancelled("parado")
             inicio = time.time()
-            parte = f"{n} de {len(msgs)}" if len(msgs) > 1 else ""
+            parte = f"{n} de {len(entradas)}" if len(entradas) > 1 else ""
 
             def progresso(atual, total, inicio=inicio, parte=parte):
                 passou = max(time.time() - inicio, 0.001)
@@ -445,7 +658,7 @@ def baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, s
                 caminho = CONTA.baixar_midia(msg, temp, progresso, lambda: tarefa.parar)
             except Cancelado:
                 raise yt_dlp.utils.DownloadCancelled("parado")
-            except rpc_erro as e:
+            except tg_erros.RPCError as e:
                 primeiro_erro = primeiro_erro or TelegramErro(f"O Telegram recusou o download: {e}")
                 continue
             if not caminho or not os.path.exists(caminho):
@@ -458,8 +671,8 @@ def baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, s
                 "webpage_url": f"https://t.me/{canal}/" + (f"{chat_id}/" if chat_id else "") + str(msg.id),
                 "extractor": "telegram", "extractor_key": "Telegram",
             }
-            if len(msgs) > 1:
-                info.update(playlist_index=n, n_entries=len(msgs))
+            if len(entradas) > 1:
+                info.update(playlist_index=n, n_entries=len(entradas))
             try:
                 _salvar_item(tarefa, info, foto, op_foto, op_video, formato, aj)
             except yt_dlp.utils.DownloadError as e:
@@ -473,8 +686,11 @@ def baixar_telegram_conta(tarefa, opcoes, formato, aj, canal, chat_id, msg_id, s
                     pass
     finally:
         shutil.rmtree(temp, ignore_errors=True)
+    if not tarefa.miniatura and any(eh_imagem(a) for a in tarefa.arquivos):
+        tarefa.update(miniatura=f"/api/miniatura?id={tarefa.id}")
     if primeiro_erro and not tarefa.arquivos:
         raise primeiro_erro
+    return True
 
 # ---------------------------------------------------------------- tarefas
 
@@ -498,6 +714,8 @@ class Tarefa:
         self.arquivos = []
         self.pasta = None
         self.tamanho = None
+        self.miniatura = None
+        self.titulo_fixo = False  # canal inteiro: o título não vira o de cada post
         self.criado = time.time()
         self.parar = False
         self.trava = threading.Lock()
@@ -516,6 +734,7 @@ class Tarefa:
                 "erro": self.erro, "detalhe": self.detalhe,
                 "arquivos": [os.path.basename(a) for a in self.arquivos],
                 "tamanho": self.tamanho, "criado": self.criado, "pasta": self.pasta,
+                "miniatura": self.miniatura, "trecho": bool((self.ajustes or {}).get("corte")),
             }
 
     def salvar(self):
@@ -524,12 +743,13 @@ class Tarefa:
             return {"id": self.id, "url": self.url, "modo": self.modo, "ajustes": self.ajustes,
                     "titulo": self.titulo, "estado": self.estado, "erro": self.erro, "detalhe": self.detalhe,
                     "arquivos": self.arquivos, "pasta": self.pasta, "tamanho": self.tamanho,
-                    "criado": self.criado, "porcentagem": self.porcentagem}
+                    "criado": self.criado, "porcentagem": self.porcentagem, "miniatura": self.miniatura}
 
     @classmethod
     def carregar(cls, d):
         t = cls(d["url"], d.get("modo", "auto"), d.get("ajustes"))
-        for k in ("id", "titulo", "estado", "erro", "detalhe", "arquivos", "pasta", "tamanho", "criado", "porcentagem"):
+        for k in ("id", "titulo", "estado", "erro", "detalhe", "arquivos", "pasta", "tamanho", "criado", "porcentagem",
+                  "miniatura"):
             if d.get(k) is not None:
                 setattr(t, k, d[k])
         if t.estado in ATIVOS:  # o programa fechou no meio do download
@@ -660,11 +880,22 @@ def falhou(tarefa, msg):
     tarefa.update(estado="erro", erro=texto, detalhe=msg if texto != msg else None, velocidade=None, eta=None)
 
 
+def miniatura_de(info):
+    """Uma miniatura pequena (as maiores do YouTube passam de 1 MB)."""
+    thumbs = [t for t in (info.get("thumbnails") or []) if t.get("url", "").startswith("http")]
+    pequenas = [t for t in thumbs if t.get("width") and t["width"] <= 400]
+    if pequenas:
+        return max(pequenas, key=lambda t: t["width"])["url"]
+    t = info.get("thumbnail")
+    return t if t and t.startswith("http") else None
+
+
 def baixar(tarefa):
     try:
         _baixar(tarefa)
     finally:
         salvar_historico()
+        avisar_fim(tarefa)
 
 
 def _baixar(tarefa):
@@ -682,7 +913,9 @@ def _baixar(tarefa):
                 if tarefa.parar:
                     raise yt_dlp.utils.DownloadCancelled("parado")
                 info = d.get("info_dict") or {}
-                campos = {"titulo": info.get("title") or tarefa.titulo}
+                campos = {} if tarefa.titulo_fixo else {"titulo": info.get("title") or tarefa.titulo}
+                if not tarefa.miniatura and miniatura_de(info):
+                    campos["miniatura"] = miniatura_de(info)
                 if d["status"] == "downloading":
                     total = d.get("total_bytes") or d.get("total_bytes_estimate")
                     baixado = d.get("downloaded_bytes") or 0
@@ -877,6 +1110,174 @@ def atualizar_ytdlp():
         return {"ok": False, "mensagem": f"Não deu para atualizar: {e}"}
 
 
+# ---------------------------------------------------------------- qualidades de um link
+
+def listar_formatos(url, aj):
+    """Lê o link sem baixar: título, miniatura e as qualidades disponíveis com o tamanho aproximado."""
+    if eh_telegram(url):
+        return {"telegram": True}
+    opcoes = {"quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True,
+              "extract_flat": "in_playlist", "js_runtimes": {"deno": {}, "node": {}, "bun": {}, "quickjs": {}}}
+    if aj.get("cookies") in NAVEGADORES:
+        opcoes["cookiesfrombrowser"] = (aj["cookies"],)
+    with yt_dlp.YoutubeDL(opcoes) as ydl:
+        info = ydl.extract_info(url, download=False)
+    base = {"titulo": info.get("title") or url, "miniatura": miniatura_de(info), "duracao": info.get("duration")}
+    if info.get("_type") == "playlist" or info.get("entries") is not None:
+        n = info.get("playlist_count") or len(list(info.get("entries") or []))
+        return dict(base, playlist=n, opcoes=[])
+
+    formatos = info.get("formats") or []
+    dur = info.get("duration") or 0
+
+    def tamanho(f):
+        t = f.get("filesize") or f.get("filesize_approx")
+        if not t and f.get("tbr") and dur:
+            t = f["tbr"] * 1000 / 8 * dur
+        return int(t) if t else None
+
+    audios = [f for f in formatos if f.get("vcodec") in (None, "none") and f.get("acodec") not in (None, "none")]
+    melhor_audio = max(audios, key=lambda f: (f.get("abr") or f.get("tbr") or 0), default=None)
+    preferido = {"h264": ("avc", "h264"), "av1": ("av01",), "vp9": ("vp9", "vp09")}.get(aj.get("codec", "h264"), ())
+    por_altura = {}
+    for f in formatos:
+        if f.get("vcodec") in (None, "none") or not f.get("height") or f.get("ext") == "mhtml":
+            continue
+        if (f.get("protocol") or "").startswith("m3u8") and any(
+                g.get("height") == f["height"] and not (g.get("protocol") or "").startswith("m3u8") for g in formatos):
+            continue  # prefere o arquivo direto ao HLS quando os dois existem
+        chave = ((f.get("vcodec") or "").startswith(preferido), f.get("tbr") or 0)
+        atual = por_altura.get(f["height"])
+        if atual is None or chave > atual[0]:
+            por_altura[f["height"]] = (chave, f)
+
+    opcoes_lista = []
+    for altura in sorted(por_altura, reverse=True):
+        f = por_altura[altura][1]
+        so_video = f.get("acodec") in (None, "none")
+        total = tamanho(f)
+        if so_video and melhor_audio and total and tamanho(melhor_audio):
+            total += tamanho(melhor_audio)
+        codec = (f.get("vcodec") or "").split(".")[0].replace("avc1", "h264").replace("av01", "av1")
+        fps = f" {int(f['fps'])}fps" if f.get("fps") and f["fps"] > 30 else ""
+        opcoes_lista.append({
+            "tipo": "video", "rotulo": f"{altura}p{fps}", "detalhe": codec,
+            "format": f"{f['format_id']}+bestaudio/{f['format_id']}" if so_video else f["format_id"],
+            "formatMudo": f["format_id"], "tamanho": total,
+        })
+    if melhor_audio:
+        abr = melhor_audio.get("abr")
+        opcoes_lista.append({"tipo": "audio", "rotulo": "só áudio",
+                             "detalhe": f"{int(abr)} kbps" if abr else (melhor_audio.get("acodec") or ""),
+                             "format": melhor_audio["format_id"], "tamanho": tamanho(melhor_audio)})
+    return dict(base, opcoes=opcoes_lista)
+
+
+# ---------------------------------------------------------------- avisos e bandeja
+
+PREFS = {"notificar": True, "bandeja": True}
+BANDEJA = None  # ícone perto do relógio (Windows); None quando não deu para criar
+
+
+def avisar_fim(tarefa):
+    if not PREFS.get("notificar") or BANDEJA is None or tarefa.estado not in ("ok", "erro"):
+        return
+    titulo = tarefa.titulo if tarefa.titulo != tarefa.url else (os.path.basename(tarefa.arquivos[0])
+                                                                 if tarefa.arquivos else tarefa.url)
+    if tarefa.estado == "ok":
+        BANDEJA.notificar("Download concluído", titulo)
+    else:
+        BANDEJA.notificar("Erro no download", f"{titulo}\n{tarefa.erro or ''}".strip())
+
+
+# ---------------------------------------------------------------- atualização do próprio programa
+
+REPO_APP = "Harleypop/shark-downloader"
+_VERIFICACAO_APP = {}
+
+
+def versao_app():
+    return f"{APP_VERSAO}.{BUILD}" if BUILD else APP_VERSAO
+
+
+def verificar_app():
+    """Procura um release mais novo do Shark no GitHub."""
+    if _VERIFICACAO_APP:
+        return _VERIFICACAO_APP
+    req = urllib.request.Request(f"https://api.github.com/repos/{REPO_APP}/releases/latest",
+                                 headers={"User-Agent": APP_NOME, "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            dados = json.load(r)
+    except urllib.error.HTTPError as e:
+        # 404: o repositório é privado ou ainda não tem release público.
+        return {"ok": False, "erro": "privado" if e.code == 404 else f"HTTP {e.code}"}
+    except Exception:  # noqa: BLE001 - sem internet
+        return {"ok": False}
+    ultima = (dados.get("tag_name") or "").lstrip("v")
+    zip_url = next((a.get("browser_download_url") for a in dados.get("assets") or []
+                    if a.get("name", "").lower().endswith(".zip")), None)
+    if not versao_tupla(ultima) or not zip_url:
+        return {"ok": False}
+    nova = BUILD > 0 and versao_tupla(ultima) > versao_tupla(versao_app())
+    _VERIFICACAO_APP.update(ok=True, atual=versao_app(), ultima=ultima, nova=nova, zip=zip_url,
+                            notas=(dados.get("body") or "")[:500], podeAtualizar=CONGELADO and WINDOWS)
+    return _VERIFICACAO_APP
+
+
+def atualizar_app():
+    """Baixa o zip do release novo, troca os arquivos ao lado do .exe e reabre o programa."""
+    v = verificar_app()
+    if not v.get("ok") or not v.get("nova"):
+        return {"ok": False, "mensagem": "Não há versão nova do Shark."}
+    if not (CONGELADO and WINDOWS):
+        return {"ok": False, "mensagem": "A atualização automática só funciona no Shark Downloader.exe."}
+    pasta = os.path.join(PASTA_DADOS, "atualizacao")
+    shutil.rmtree(pasta, ignore_errors=True)
+    os.makedirs(pasta)
+    destino_zip = os.path.join(pasta, "shark.zip")
+    req = urllib.request.Request(v["zip"], headers={"User-Agent": APP_NOME})
+    with urllib.request.urlopen(req, timeout=120) as r, open(destino_zip, "wb") as f:
+        shutil.copyfileobj(r, f)
+    novo = os.path.join(pasta, "novo")
+    with zipfile.ZipFile(destino_zip) as z:
+        z.extractall(novo)
+    exe = next((os.path.join(raiz, a) for raiz, _, arqs in os.walk(novo) for a in arqs
+                if a.lower() == "shark downloader.exe"), None)
+    if not exe:
+        return {"ok": False, "mensagem": "O pacote baixado não tem o Shark Downloader.exe."}
+    origem = os.path.dirname(exe)
+    atual_exe = sys.executable
+    script = os.path.join(pasta, "atualizar.bat")
+    with open(script, "w", encoding="utf-8") as f:
+        f.write(f"""@echo off
+chcp 65001 >nul
+:espera
+tasklist /FI "PID eq {os.getpid()}" 2>nul | find "{os.getpid()}" >nul && (timeout /t 1 /nobreak >nul & goto espera)
+xcopy /E /Y /Q /I "{origem}\\*" "{PASTA_APP}" >nul
+start "" "{atual_exe}"
+""")
+    subprocess.Popen(["cmd", "/c", script], creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED, NEW_GROUP
+    threading.Timer(0.8, sair_do_programa).start()
+    return {"ok": True, "mensagem": f"Atualizando para a versão {v['ultima']}. O Shark vai reabrir sozinho."}
+
+
+SAINDO = False
+
+
+def sair_do_programa():
+    global SAINDO
+    SAINDO = True
+    if BANDEJA is not None:
+        BANDEJA.parar()
+    if JANELA is not None:
+        try:
+            JANELA.destroy()
+        except Exception:  # noqa: BLE001
+            pass
+    os._exit(0)
+
+
 # ---------------------------------------------------------------- servidor HTTP
 
 def ler_index():
@@ -917,8 +1318,19 @@ class Manipulador(BaseHTTPRequestHandler):
             self.responder(200, verificar_atualizacao())
         elif rota == "/api/telegram":
             self.responder(200, CONTA.status())
+        elif rota == "/api/app-atualizacao":
+            self.responder(200, verificar_app())
+        elif rota == "/api/miniatura":
+            tarefa = TAREFAS.get((parse_qs(urlparse(self.path).query).get("id") or [""])[0])
+            foto = next((a for a in (tarefa.arquivos if tarefa else []) if eh_imagem(a) and os.path.exists(a)), None)
+            if not foto:
+                return self.responder(404, {"erro": "não encontrado"})
+            with open(foto, "rb") as f:
+                ext = os.path.splitext(foto)[1].lower().lstrip(".")
+                self.responder(200, f.read(), "image/" + {"jpg": "jpeg"}.get(ext, ext))
         elif rota == "/api/info":
-            self.responder(200, {"app": APP_NOME, "versao": APP_VERSAO, "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
+            self.responder(200, {"app": APP_NOME, "versao": versao_app(), "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
+                                 "bandeja": BANDEJA is not None,
                                  "pastaPadrao": pasta_padrao(), "ffmpeg": bool(shutil.which("ffmpeg")),
                                  "ffprobe": bool(shutil.which("ffprobe")), "nativo": bool(JANELA)})
         else:
@@ -942,6 +1354,10 @@ class Manipulador(BaseHTTPRequestHandler):
                 if modo not in ("auto", "audio", "mudo"):
                     return self.responder(400, {"erro": "modo inválido"})
                 ajustes = dados.get("ajustes") or {}
+                try:
+                    montar_opcoes(modo, dict(AJUSTES_PADRAO, **ajustes))  # tempo do trecho inválido etc.
+                except ValueError as e:
+                    return self.responder(400, {"erro": str(e)})
                 if ajustes.get("simultaneos"):
                     VAGAS.ajustar(ajustes["simultaneos"])
                 tarefa = nova_tarefa(url, modo, ajustes)
@@ -1002,6 +1418,22 @@ class Manipulador(BaseHTTPRequestHandler):
                 self.responder(200, r)
             elif rota == "/api/atualizar":
                 self.responder(200, atualizar_ytdlp())
+            elif rota == "/api/formatos":
+                url = str(dados.get("url", "")).strip()
+                if not url.lower().startswith(("http://", "https://")):
+                    return self.responder(400, {"erro": "Cole um link que comece com http:// ou https://"})
+                try:
+                    self.responder(200, listar_formatos(url, dados.get("ajustes") or {}))
+                except yt_dlp.utils.DownloadError as e:
+                    msg = limpar_erro(e.msg if hasattr(e, "msg") else e)
+                    self.responder(400, {"erro": explicar(msg)})
+            elif rota == "/api/preferencias":
+                for k in PREFS:
+                    if k in dados:
+                        PREFS[k] = bool(dados[k])
+                self.responder(200, PREFS)
+            elif rota == "/api/app-atualizar":
+                self.responder(200, atualizar_app())
             else:
                 self.responder(404, {"erro": "não encontrado"})
         except Exception as e:  # noqa: BLE001
@@ -1042,13 +1474,36 @@ def main():
             pass
         return
 
+    global BANDEJA
     import webview
     servidor = iniciar_servidor(0)  # porta livre
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
-    JANELA = webview.create_window(APP_NOME, url, width=920, height=680, min_size=(640, 480),
+    JANELA = webview.create_window(APP_NOME, url, width=980, height=680, min_size=(640, 480),
                                    background_color="#111111")
+
+    def mostrar():
+        JANELA.show()
+        JANELA.restore()
+
+    import bandeja
+    BANDEJA = bandeja.criar(os.path.join(PASTA_RECURSOS, "icone.ico"), mostrar, sair_do_programa)
+    avisou = []
+
+    def ao_fechar():
+        # Com o ícone na bandeja, fechar a janela só esconde: os downloads continuam.
+        if BANDEJA is not None and PREFS.get("bandeja") and not SAINDO:
+            JANELA.hide()
+            if not avisou:
+                avisou.append(1)
+                BANDEJA.notificar("O Shark continua aberto",
+                                  "Ele fica perto do relógio. Clique no ícone para abrir, ou com o botão direito em Sair.")
+            return False
+        return True
+
+    JANELA.events.closing += ao_fechar
     # Sem isso o pywebview abre em modo privado e os ajustes (localStorage) somem ao fechar.
     webview.start(private_mode=False, storage_path=os.path.join(PASTA_DADOS, "janela"))
+    sair_do_programa()
 
 
 if __name__ == "__main__":

@@ -4,3 +4,4 @@ dist/
 ffmpeg/
 *.keystore
 *.jks
+build_info.py

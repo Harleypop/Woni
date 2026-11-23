@@ -3,3 +3,5 @@ pywebview
 pyinstaller
 telethon
 cryptg
+pystray
+pillow
