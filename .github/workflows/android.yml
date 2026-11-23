@@ -54,6 +54,8 @@ jobs:
           ls -la saida
 
       - name: Publicar (artifact)
+        # Se a cota de armazenamento do GitHub encher, o release abaixo sai mesmo assim.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Shark Downloader Android
