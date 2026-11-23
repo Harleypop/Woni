@@ -112,6 +112,32 @@ class MainActivity : Activity() {
             return ""
         }
 
+        /** Lê as qualidades do link em segundo plano e devolve em window.formatosProntos(url, json). */
+        @JavascriptInterface
+        fun formatos(url: String, ajustes: String) {
+            val aj = try { JSONObject(ajustes) } catch (_: Exception) { JSONObject() }
+            Thread {
+                val r = try {
+                    Formatos.listar(url.trim(), aj)
+                } catch (e: Throwable) {
+                    val msg = Erros.limpar(e.message ?: e.javaClass.simpleName)
+                    JSONObject().put("erro", Erros.explicar(msg))
+                }
+                runOnUiThread {
+                    web.evaluateJavascript("window.formatosProntos && window.formatosProntos(" +
+                        JSONObject.quote(url) + "," + JSONObject.quote(r.toString()) + ")", null)
+                }
+            }.start()
+        }
+
+        /** Preferências que o app usa fora da tela (aviso ao terminar). */
+        @JavascriptInterface
+        fun preferencias(json: String) {
+            val o = try { JSONObject(json) } catch (_: Exception) { return }
+            getSharedPreferences("prefs", Context.MODE_PRIVATE).edit()
+                .putBoolean("notificar", o.optBoolean("notificar", true)).apply()
+        }
+
         @JavascriptInterface fun parar(json: String) = Gerenciador.parar(ids(json))
         @JavascriptInterface fun repetir(json: String) = Gerenciador.repetir(ids(json))
         @JavascriptInterface fun remover(json: String) = Gerenciador.remover(ids(json))
