@@ -245,6 +245,34 @@ class ContaTelegram:
             return texto, autor, [m for m in msgs if tipo_midia(m)]
         return self._rodar(_l(), 120)
 
+    def listar_canal(self, canal, quantos, so_video=False):
+        """Últimos `quantos` posts com foto/vídeo do canal (um álbum conta como um post), do mais novo ao mais antigo.
+        Devolve (nome do canal, mensagens)."""
+        async def _l():
+            c = await self._obter_cliente()
+            if not await c.is_user_authorized():
+                raise ErroConta("A sessão do Telegram expirou. Entre de novo em Ajustes > Telegram.")
+            ent = await self._entidade(c, canal, None)
+            msgs, posts = [], set()
+            textos = {}
+            async for m in c.iter_messages(ent, limit=max(quantos * 20, 200)):
+                if m.grouped_id and m.message:
+                    textos[m.grouped_id] = m.message
+                t = tipo_midia(m)
+                if not t or (so_video and t != "video"):
+                    continue
+                chave = m.grouped_id or ("m", m.id)
+                if chave not in posts:
+                    if len(posts) >= quantos:
+                        break
+                    posts.add(chave)
+                msgs.append(m)
+            for m in msgs:  # num álbum, o texto fica numa só das mensagens
+                if not m.message and m.grouped_id in textos:
+                    m.message = textos[m.grouped_id]
+            return getattr(ent, "title", None) or _nome_usuario(ent), msgs
+        return self._rodar(_l(), 300)
+
     def baixar_midia(self, msg, pasta, progresso, parar):
         """Baixa a foto/vídeo de uma mensagem para a pasta e devolve o caminho."""
         def cb(atual, total):

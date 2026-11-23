@@ -48,6 +48,20 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.4
+
+- **Miniatura e título** de cada download na lista, assim que ele começa.
+- **Escolher a qualidade por link**: em "Adicionar link", clique em **Ver qualidades deste link**. Aparecem a capa, o título, a duração e as qualidades disponíveis com o tamanho aproximado de cada uma. Se não escolher nada, vale a qualidade dos Ajustes.
+- **Cortar um trecho**: em "Adicionar link", preencha "de" e "até" (por exemplo 1:20 até 2:45). O arquivo sai com "(trecho …)" no nome.
+- **Legendas** (opcional): sem legenda, arquivo `.srt` separado ou embutida no vídeo. O idioma (português, inglês, espanhol, os dois ou todos) e o uso das automáticas ficam em Ajustes > Vídeo, e dá para trocar em cada download.
+- **Capa e dados nas músicas**: no modo Áudio, o arquivo sai com capa, título e artista (mp3, m4a, opus e ogg). Desliga em Ajustes > Áudio.
+- **Aviso do Windows** quando um download termina, e **ícone perto do relógio**: fechar a janela deixa o Shark rodando lá, com os downloads continuando. Clique no ícone para abrir e, com o botão direito, em Sair. As duas opções ficam em Ajustes > Outros.
+- **Atualização do Shark**: ao abrir, o programa procura um release mais novo no GitHub e oferece **Atualizar e reabrir** (baixa o zip, troca os arquivos ao lado do .exe e reabre). Também há o botão "Procurar atualização" em Ajustes > Outros. Só funciona se os releases puderem ser baixados sem login (repositório público).
+- **Vários de uma vez**:
+  - Canal inteiro do Telegram: cole `https://t.me/nome_do_canal` e o Shark baixa as fotos e vídeos dos últimos posts (10 a 200, em Ajustes > Telegram). Sem login funciona com canais públicos; com login, também com os privados em que você está.
+  - Playlists e perfis: "baixar a playlist inteira" agora tem um máximo de itens (10, 25, 50, 100 ou todos).
+- **Limite de velocidade** por download (500 KB/s a 10 MB/s), em Ajustes > Outros.
+
 ## Novidades da versão 1.3
 
 - **Login do Telegram** (Ajustes > Telegram): com a sua conta, o Shark baixa de canais e grupos privados (links `t.me/c/...`), em qualidade original e sem limite de tamanho. Canais públicos também passam a baixar pela conta.

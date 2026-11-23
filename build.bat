@@ -23,10 +23,12 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --name "Shark Downloader" ^
   --icon "%RAIZ%icone.ico" ^
   --add-data "%RAIZ%index.html;." ^
+  --add-data "%RAIZ%icone.ico;." ^
   --collect-submodules yt_dlp ^
   --collect-all yt_dlp_ejs ^
   --collect-submodules telethon ^
   --hidden-import cryptg ^
+  --hidden-import pystray._win32 ^
   --specpath "%RAIZ%build" --workpath "%RAIZ%build\work" --distpath "%RAIZ%build\exe" ^
   "%RAIZ%baixador.py" || goto :erro
 

@@ -78,7 +78,9 @@
   td { padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
   td.c-tam, td.c-vel, td.c-eta, td.c-add { color: var(--suave); font-variant-numeric: tabular-nums; }
   .nome { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .nome .ico { width: 28px; height: 28px; border-radius: 6px; background: var(--linha); border: 1px solid var(--borda); display: grid; place-items: center; color: var(--suave); flex: none; }
+  .nome .ico { width: 28px; height: 28px; border-radius: 6px; background: var(--linha); border: 1px solid var(--borda); display: grid; place-items: center; color: var(--suave); flex: none; overflow: hidden; }
+  .nome .ico.capa { width: 50px; }
+  .nome .ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .nome .txt { min-width: 0; }
   .nome .t { overflow: hidden; text-overflow: ellipsis; }
   .nome .s { font-size: 11px; color: var(--fraco); overflow: hidden; text-overflow: ellipsis; }
@@ -136,6 +138,16 @@
   .grupo[hidden] { display: none; }
   .grupo { display: flex; flex-direction: column; gap: 16px; }
   .info-ytdlp { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--borda); }
+  .previa { display: flex; gap: 10px; align-items: center; }
+  .previa[hidden] { display: none; }
+  .previa img { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--linha); flex: none; }
+  .previa .t { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .qualidades { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .qualidades button { border: 1px solid var(--borda); background: var(--linha); border-radius: 8px; padding: 5px 10px; text-align: left; line-height: 1.25; }
+  .qualidades button small { display: block; color: var(--fraco); font-size: 11px; }
+  .qualidades button[aria-pressed="true"] { border-color: var(--destaque); background: var(--selecao); }
+  .tempo { width: 92px; flex: none; }
+  .tempos { display: flex; align-items: center; gap: 8px; color: var(--suave); }
 
   #toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); background: var(--texto); color: var(--bg); padding: 8px 14px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 80vw; z-index: 20; }
   #toast.visivel { opacity: 1; }
@@ -215,6 +227,12 @@
       <button class="botao" type="button" id="faixa-link-modo">Escolher modo</button>
       <button class="x" type="button" id="faixa-link-fechar" title="Ignorar"><svg><use href="#i-fechar"/></svg></button>
     </div>
+    <div class="faixa" id="faixa-app" hidden>
+      <svg><use href="#i-baixar"/></svg>
+      <span class="msg" id="faixa-app-msg"></span>
+      <button class="botao primario" type="button" id="faixa-app-atualizar">Atualizar e reabrir</button>
+      <button class="x" type="button" id="faixa-app-fechar" title="Fechar"><svg><use href="#i-fechar"/></svg></button>
+    </div>
     <div class="faixa" id="faixa-ytdlp" hidden>
       <svg><use href="#i-repetir"/></svg>
       <span class="msg" id="faixa-ytdlp-msg"></span>
@@ -257,7 +275,18 @@
           <input class="campo" id="url" type="text" placeholder="cole o link aqui" autocomplete="off" spellcheck="false">
           <button class="botao" type="button" id="colar">Colar</button>
         </div>
-        <div class="dica">YouTube, Instagram, TikTok, X, Telegram (fotos e vídeos de canais públicos), Pinterest e muitos outros sites.</div>
+        <div class="dica">YouTube, Instagram, TikTok, X, Telegram (posts, álbuns e canais inteiros), Pinterest e muitos outros sites.</div>
+      </div>
+      <div>
+        <div class="linha" style="align-items:center">
+          <span class="rotulo" style="margin:0;flex:1">Qualidade</span>
+          <button class="botao" type="button" id="ver-qualidades" style="height:28px;font-size:12px">Ver qualidades deste link</button>
+        </div>
+        <div class="previa" id="previa" hidden style="margin-top:8px">
+          <img id="previa-img" alt=""><div style="min-width:0"><div class="t" id="previa-titulo"></div><div class="dica" id="previa-info" style="margin:2px 0 0"></div></div>
+        </div>
+        <div class="qualidades" id="qualidades"></div>
+        <div class="dica" id="qualidade-dica">Usa a qualidade dos Ajustes. Clique em "Ver qualidades" para escolher com o tamanho de cada uma.</div>
       </div>
       <div>
         <span class="rotulo">Modo</span>
@@ -266,6 +295,22 @@
           <button type="button" data-valor="audio">Áudio (só o som)</button>
           <button type="button" data-valor="mudo">Mudo (vídeo sem som)</button>
         </div>
+      </div>
+      <div id="linha-legendas">
+        <span class="rotulo">Legendas</span>
+        <div class="segmentado" data-chave="legendas">
+          <button type="button" data-valor="nao">sem legenda</button>
+          <button type="button" data-valor="arquivo">arquivo .srt separado</button>
+          <button type="button" data-valor="embutir">embutir no vídeo</button>
+        </div>
+      </div>
+      <div>
+        <span class="rotulo">Cortar um trecho (opcional)</span>
+        <div class="tempos">
+          de <input class="campo tempo" id="corte-inicio" type="text" placeholder="0:00" autocomplete="off" spellcheck="false">
+          até <input class="campo tempo" id="corte-fim" type="text" placeholder="fim" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="dica">Em minutos:segundos, por exemplo 1:20 até 2:45. Deixe vazio para baixar tudo.</div>
       </div>
       <div class="dica" id="resumo-ajustes"></div>
     </div>
@@ -313,6 +358,27 @@
           </div>
           <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
         </div>
+        <div>
+          <span class="rotulo">Legendas (padrão)</span>
+          <div class="segmentado" data-chave="legendas">
+            <button data-valor="nao">sem legenda</button><button data-valor="arquivo">arquivo .srt</button><button data-valor="embutir">embutir no vídeo</button>
+          </div>
+          <div class="dica">Dá para trocar em cada download, na janela "Adicionar link".</div>
+        </div>
+        <div>
+          <span class="rotulo">Idioma da legenda</span>
+          <div class="segmentado" data-chave="legendasIdioma">
+            <button data-valor="pt">português</button><button data-valor="en">inglês</button><button data-valor="es">espanhol</button>
+            <button data-valor="pt+en">português e inglês</button><button data-valor="todos">todos</button>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo">Legendas automáticas</span>
+          <div class="segmentado" data-chave="legendasAuto">
+            <button data-valor="true">usar se não houver outra</button><button data-valor="false">só legendas feitas por pessoas</button>
+          </div>
+          <div class="dica">As automáticas são geradas pelo site (no YouTube, quase todo vídeo tem).</div>
+        </div>
       </div>
 
       <div class="grupo" data-grupo="audio" hidden>
@@ -330,6 +396,13 @@
             <button data-valor="320">320k</button><button data-valor="256">256k</button><button data-valor="128">128k</button>
             <button data-valor="96">96k</button><button data-valor="64">64k</button>
           </div>
+        </div>
+        <div>
+          <span class="rotulo">Capa e dados na música</span>
+          <div class="segmentado" data-chave="capaAudio">
+            <button data-valor="true">sim</button><button data-valor="false">não</button>
+          </div>
+          <div class="dica">Coloca a capa, o título e o artista dentro do arquivo (mp3, m4a, opus e ogg).</div>
         </div>
       </div>
 
@@ -352,6 +425,33 @@
           <div class="segmentado" data-chave="playlist">
             <button data-valor="false">só o vídeo do link</button><button data-valor="true">baixar a playlist inteira</button>
           </div>
+          <div class="dica">Vale também para perfis e canais (YouTube, TikTok, Instagram…).</div>
+        </div>
+        <div>
+          <span class="rotulo">Máximo de itens da playlist ou perfil</span>
+          <div class="segmentado" data-chave="playlistMax">
+            <button data-valor="0">todos</button><button data-valor="10">10</button><button data-valor="25">25</button>
+            <button data-valor="50">50</button><button data-valor="100">100</button>
+          </div>
+        </div>
+        <div>
+          <span class="rotulo">Limite de velocidade (por download)</span>
+          <div class="segmentado" data-chave="limite">
+            <button data-valor="0">sem limite</button><button data-valor="500">500 KB/s</button><button data-valor="1024">1 MB/s</button>
+            <button data-valor="2048">2 MB/s</button><button data-valor="5120">5 MB/s</button><button data-valor="10240">10 MB/s</button>
+          </div>
+          <div class="dica">Para o download não deixar a internet da casa lenta.</div>
+        </div>
+        <div id="grupo-bandeja" hidden>
+          <span class="rotulo">Aviso do Windows ao terminar</span>
+          <div class="segmentado" data-chave="notificar">
+            <button data-valor="true">sim</button><button data-valor="false">não</button>
+          </div>
+          <span class="rotulo" style="margin-top:12px">Ao fechar a janela</span>
+          <div class="segmentado" data-chave="bandeja">
+            <button data-valor="true">continuar perto do relógio</button><button data-valor="false">sair do programa</button>
+          </div>
+          <div class="dica">Perto do relógio, os downloads continuam. Clique no ícone do Shark para abrir de novo.</div>
         </div>
         <div>
           <span class="rotulo">Downloads ao mesmo tempo</span>
@@ -377,6 +477,10 @@
           <div class="dica">Para posts privados ou com login. Feche o navegador escolhido antes de baixar. Chrome e Edge protegem os cookies; se falhar, use o Firefox.</div>
         </div>
         <div class="info-ytdlp">
+          <div class="linha" style="align-items:center">
+            <div class="dica" id="versao-app" style="margin:0;flex:1">Shark Downloader …</div>
+            <button class="botao" type="button" id="procurar-app">Procurar atualização</button>
+          </div>
           <div class="dica" id="versao" style="margin:0">yt-dlp …</div>
           <div class="dica aviso-txt" id="sem-ffmpeg" style="margin:0" hidden>ffmpeg.exe / ffprobe.exe não encontrados ao lado do programa: juntar, converter e o modo mudo não vão funcionar.</div>
           <div class="linha">
@@ -420,6 +524,14 @@
           </div>
         </div>
         <div class="dica aviso-txt" id="tg-erro" style="margin:0" hidden></div>
+        <div>
+          <span class="rotulo">Ao colar o link de um canal inteiro (t.me/nome_do_canal)</span>
+          <div class="segmentado" data-chave="telegramQuantos">
+            <button data-valor="10">últimos 10 posts</button><button data-valor="20">20</button><button data-valor="50">50</button>
+            <button data-valor="100">100</button><button data-valor="200">200</button>
+          </div>
+          <div class="dica">Baixa as fotos e os vídeos dos posts mais recentes.</div>
+        </div>
       </div>
     </div>
     <div class="acoes"><button class="botao primario" type="button" data-fechar>Pronto</button></div>
@@ -432,7 +544,9 @@
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
   audioFormato: "mp3", bitrate: "320", pasta: "", gif: true, playlist: false, cookies: "",
-  simultaneos: 3, detectar: true
+  simultaneos: 3, detectar: true,
+  legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
+  limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true, bandeja: true
 };
 const CHAVE = "shark-downloader:ajustes";
 const $ = s => document.querySelector(s);
@@ -478,10 +592,17 @@ function pintar() {
   $("#pasta").value = ajustes.pasta || info.pastaPadrao || "";
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
   $("#resumo-ajustes").textContent = resumo() + " Mude em Ajustes.";
+  $("#linha-legendas").hidden = ajustes.modo === "audio";
+  $("#grupo-bandeja").hidden = !info.bandeja;
+  pintarQualidades();
+}
+function enviarPreferencias() {
+  api("/api/preferencias", { notificar: ajustes.notificar, bandeja: ajustes.bandeja }).catch(() => {});
 }
 $$(".segmentado[data-chave]").forEach(g => g.addEventListener("click", e => {
   const b = e.target.closest("button[data-valor]"); if (!b) return;
   ajustes[g.dataset.chave] = decodificar(b.dataset.valor); salvar(); pintar();
+  if (g.dataset.chave === "notificar" || g.dataset.chave === "bandeja") enviarPreferencias();
 }));
 $("#pasta").addEventListener("change", e => {
   const v = e.target.value.trim(); ajustes.pasta = v === info.pastaPadrao ? "" : v; salvar();
@@ -522,7 +643,7 @@ document.addEventListener("drop", e => {
 });
 function abrirAdicionar(url) {
   pintar(); abrir("#j-adicionar");
-  if (url != null) $("#url").value = url;
+  if (url != null && url !== $("#url").value) { $("#url").value = url; limparQualidades(); }
   setTimeout(() => $("#url").focus(), 0);
 }
 // Ctrl+V fora de um campo abre "Adicionar link" já com o link.
@@ -535,14 +656,77 @@ document.addEventListener("paste", e => {
 // ---------- ações
 $("#b-adicionar").onclick = () => abrirAdicionar();
 $("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); telegramStatus(); };
+// ---------- qualidades do link (só para o download da janela aberta)
+let formatos = null, formatosUrl = "", escolhido = null;
+function limparQualidades() {
+  formatos = null; formatosUrl = ""; escolhido = null;
+  $("#previa").hidden = true; pintarQualidades();
+}
+function pintarQualidades() {
+  const caixa = $("#qualidades"); caixa.replaceChildren();
+  const dica = $("#qualidade-dica");
+  if (!formatos) { dica.textContent = 'Usa a qualidade dos Ajustes. Clique em "Ver qualidades" para escolher com o tamanho de cada uma.'; return; }
+  if (formatos.telegram) { dica.textContent = "No Telegram, o Shark baixa sempre a melhor qualidade disponível."; return; }
+  if (formatos.playlist) { dica.textContent = `É uma playlist com ${formatos.playlist} itens: usa a qualidade dos Ajustes em todos.`; return; }
+  const lista = formatos.opcoes.filter(o => ajustes.modo === "audio" ? o.tipo === "audio" : true);
+  const padrao = el("button", "", "padrão dos Ajustes"); padrao.type = "button";
+  padrao.append(el("small", "", resumo().replace(/\.$/, "")));
+  padrao.setAttribute("aria-pressed", String(!escolhido));
+  padrao.onclick = () => { escolhido = null; pintarQualidades(); };
+  caixa.append(padrao);
+  for (const o of lista) {
+    const b = el("button", "", o.rotulo); b.type = "button";
+    b.append(el("small", "", [o.detalhe, o.tamanho ? "~" + bytes(o.tamanho) : ""].filter(Boolean).join(" · ")));
+    b.setAttribute("aria-pressed", String(escolhido === o));
+    b.onclick = () => {
+      escolhido = o;
+      if (o.tipo === "audio" && ajustes.modo !== "audio") { ajustes.modo = "audio"; salvar(); pintar(); return; }
+      pintarQualidades();
+    };
+    caixa.append(b);
+  }
+  dica.textContent = lista.length ? "Os tamanhos são aproximados." : "O site não informou as qualidades: vai a dos Ajustes.";
+}
+$("#ver-qualidades").onclick = async () => {
+  const url = $("#url").value.trim();
+  if (!url) { toast("Cole um link primeiro"); return; }
+  const b = $("#ver-qualidades"); b.disabled = true; b.textContent = "Lendo o link…";
+  try {
+    const { modo, ...resto } = ajustes;
+    formatos = await api("/api/formatos", { url, ajustes: resto }); formatosUrl = url; escolhido = null;
+    if (formatos.titulo) {
+      $("#previa").hidden = false;
+      $("#previa-titulo").textContent = formatos.titulo;
+      $("#previa-img").hidden = !formatos.miniatura;
+      if (formatos.miniatura) $("#previa-img").src = formatos.miniatura;
+      $("#previa-info").textContent = [formatos.duracao ? tempo(formatos.duracao) : "", site(url)].filter(Boolean).join(" · ");
+    }
+    pintarQualidades();
+  } catch (err) { toast(err.message, 5000); }
+  b.disabled = false; b.textContent = "Ver qualidades deste link";
+};
+$("#url").addEventListener("input", () => { if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades(); });
+
+function extrasDoDownload(url) {
+  const extras = {};
+  if (escolhido && formatosUrl === url) {
+    if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
+    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
+  }
+  const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
+  if (inicio || fim) extras.corte = { inicio: inicio || null, fim: fim || null };
+  return extras;
+}
 $("#form-adicionar").addEventListener("submit", async e => {
   e.preventDefault();
   const url = $("#url").value.trim();
   if (!url) { toast("Cole um link primeiro"); return; }
   try {
     const { modo, ...resto } = ajustes;
-    await api("/api/baixar", { url, modo, ajustes: resto });
-    $("#url").value = ""; fechar("#j-adicionar"); atualizarLista();
+    await api("/api/baixar", { url, modo, ajustes: Object.assign(resto, extrasDoDownload(url)) });
+    $("#url").value = ""; $("#corte-inicio").value = ""; $("#corte-fim").value = "";
+    limparQualidades(); fechar("#j-adicionar"); atualizarLista();
   } catch (err) { toast(err.message, 4000); }
 });
 $("#colar").onclick = async () => {
@@ -660,6 +844,7 @@ const NOMES_MODO = { auto: "auto", audio: "áudio", mudo: "mudo" };
 const ICONES = { video: "#i-video", audio: "#i-audio", mudo: "#i-mudo", gif: "#i-gif", foto: "#i-foto" };
 
 // ---------- tabela
+const capasRuins = new Set();
 function el(tag, cls, texto) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -703,14 +888,24 @@ function desenhar() {
     chk.append(cb);
 
     const nome = el("td"); const n = el("div", "nome");
-    const ic = el("span", "ico"); ic.append(icone(ICONES[tipo(t)]));
+    const ic = el("span", "ico");
+    if (t.miniatura && !capasRuins.has(t.miniatura)) {
+      ic.classList.add("capa");
+      const img = el("img"); img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = t.miniatura;
+      img.onerror = () => { capasRuins.add(t.miniatura); ic.classList.remove("capa"); ic.replaceChildren(icone(ICONES[tipo(t)])); };
+      ic.append(img);
+    } else ic.append(icone(ICONES[tipo(t)]));
     const txt = el("div", "txt");
-    const titulo = t.arquivos.length ? t.arquivos.join(", ") : t.titulo;
+    const temTitulo = t.titulo && t.titulo !== t.url;
+    const titulo = temTitulo ? t.titulo : (t.arquivos.length ? t.arquivos.join(", ") : t.url);
     txt.append(el("div", "t", titulo));
-    const sub = t.estado === "erro" ? t.erro : `${NOMES_MODO[t.modo]} · ${site(t.url)}`;
+    const sub = t.estado === "erro" ? t.erro :
+      [NOMES_MODO[t.modo], site(t.url), t.trecho ? "trecho" : "", t.arquivos.length > 1 ? t.arquivos.length + " arquivos" : ""]
+        .filter(Boolean).join(" · ");
     txt.append(el("div", "s", sub));
     n.append(ic, txt); nome.append(n);
-    nome.title = t.estado === "erro" ? t.erro + (t.detalhe ? "\n\n" + t.detalhe : "") + "\n\n" + t.url : titulo + "\n" + t.url;
+    nome.title = t.estado === "erro" ? t.erro + (t.detalhe ? "\n\n" + t.detalhe : "") + "\n\n" + t.url
+      : titulo + (t.arquivos.length ? "\n\n" + t.arquivos.join("\n") : "") + "\n\n" + t.url;
 
     const ativo = t.estado === "baixando";
     tr.append(chk, nome,
@@ -784,11 +979,48 @@ api("/api/info").then(i => {
   info = i;
   $("#versao").textContent = `yt-dlp ${i.ytdlp} (${i.origem})`;
   $("#rodape-versao").textContent = `v${i.versao} · yt-dlp ${i.ytdlp}`;
+  $("#versao-app").textContent = `Shark Downloader ${i.versao}`;
+  enviarPreferencias();
+  setTimeout(verificarApp, 2500);
   $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;
   pintar();
   verificarLinkCopiado();
   setTimeout(verificarYtdlp, 1500);
 }).catch(() => {});
+
+// ---------- versão nova do Shark
+let appNovo = null;
+async function verificarApp(manual) {
+  let r;
+  try { r = await api("/api/app-atualizacao"); } catch { r = { ok: false }; }
+  if (!r.ok) {
+    if (manual) toast(r.erro === "privado" ? "Não deu para ver as versões: o repositório do Shark no GitHub está privado." : "Não deu para procurar atualização agora.", 5000);
+    return;
+  }
+  if (!r.nova) { if (manual) toast(`Você já está na versão mais nova (${r.atual}).`); return; }
+  appNovo = r;
+  $("#faixa-app-msg").textContent = `Versão nova do Shark: ${r.ultima} (você usa a ${r.atual}).`;
+  $("#faixa-app-atualizar").hidden = !r.podeAtualizar;
+  $("#faixa-app").hidden = false;
+  if (manual) { fechar("#j-ajustes"); }
+}
+$("#procurar-app").onclick = () => verificarApp(true);
+$("#faixa-app-fechar").onclick = () => $("#faixa-app").hidden = true;
+$("#faixa-app-atualizar").onclick = async () => {
+  if (tarefas.some(t => ATIVOS.has(t.estado)) && !confirmarDuasVezes()) return;
+  const b = $("#faixa-app-atualizar"); b.disabled = true; b.textContent = "Baixando…";
+  try { const r = await api("/api/app-atualizar", {}); $("#faixa-app-msg").textContent = r.mensagem; b.hidden = !!r.ok; }
+  catch (err) { $("#faixa-app-msg").textContent = err.message; }
+  b.disabled = false; b.textContent = "Atualizar e reabrir";
+};
+let avisouAtivos = false;
+function confirmarDuasVezes() {
+  // Sem diálogos do navegador: o primeiro clique avisa, o segundo confirma.
+  if (avisouAtivos) return true;
+  avisouAtivos = true;
+  toast("Há downloads em andamento: eles vão parar e dá para continuar depois com \"Tentar de novo\". Clique de novo para atualizar.", 6000);
+  return false;
+}
 
 // ---------- aviso de yt-dlp novo
 async function verificarYtdlp() {
