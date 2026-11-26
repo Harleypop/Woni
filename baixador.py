@@ -1434,6 +1434,10 @@ class Manipulador(BaseHTTPRequestHandler):
                 self.responder(200, PREFS)
             elif rota == "/api/app-atualizar":
                 self.responder(200, atualizar_app())
+            elif rota == "/api/mostrar-janela":
+                # Outra cópia do programa foi aberta: ela pede para esta janela aparecer e depois fecha.
+                trazer_janela_para_frente()
+                self.responder(200, {"ok": True})
             else:
                 self.responder(404, {"erro": "não encontrado"})
         except Exception as e:  # noqa: BLE001
@@ -1441,6 +1445,81 @@ class Manipulador(BaseHTTPRequestHandler):
 
 
 JANELA = None
+
+
+# ---------------------------------------------------------------- uma cópia só
+
+ARQ_INSTANCIA = os.path.join(PASTA_DADOS, "instancia.json")
+_MUTEX = None  # fica aberto enquanto o programa roda; o Windows solta sozinho quando o processo acaba
+
+
+def ja_esta_aberto():
+    """True se já existe outro Shark Downloader aberto nesta sessão do Windows."""
+    global _MUTEX
+    if WINDOWS:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.CreateMutexW.restype = ctypes.c_void_p
+        _MUTEX = k32.CreateMutexW(None, False, "Local\\SharkDownloader_UmaCopia")
+        return bool(_MUTEX) and k32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
+    return _avisar_janela_aberta(tentativas=1)
+
+
+def _avisar_janela_aberta(tentativas=20):
+    """Pede para a cópia que já está aberta mostrar a janela. Devolve True se ela respondeu."""
+    if WINDOWS:
+        try:
+            import ctypes
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)  # ASFW_ANY: deixa a outra cópia vir para a frente
+        except Exception:  # noqa: BLE001
+            pass
+    for i in range(tentativas):
+        try:
+            with open(ARQ_INSTANCIA, encoding="utf-8") as f:
+                porta = int(json.load(f)["porta"])
+            origem = f"http://127.0.0.1:{porta}"
+            req = urllib.request.Request(origem + "/api/mostrar-janela", data=b"{}", method="POST",
+                                         headers={"Content-Type": "application/json", "Origin": origem})
+            with urllib.request.urlopen(req, timeout=2) as r:
+                if r.status == 200:
+                    return True
+        except Exception:  # noqa: BLE001 - a outra cópia pode estar abrindo ainda; tenta de novo
+            pass
+        if i + 1 < tentativas:
+            time.sleep(0.5)
+    return False
+
+
+def registrar_instancia(porta):
+    try:
+        os.makedirs(PASTA_DADOS, exist_ok=True)
+        with open(ARQ_INSTANCIA, "w", encoding="utf-8") as f:
+            json.dump({"porta": porta, "pid": os.getpid()}, f)
+    except OSError:
+        pass
+
+
+def trazer_janela_para_frente():
+    if JANELA is None:
+        return
+    try:
+        JANELA.show()
+        JANELA.restore()
+    except Exception:  # noqa: BLE001
+        pass
+    if WINDOWS:
+        try:
+            import ctypes
+            u32 = ctypes.windll.user32
+            u32.FindWindowW.restype = ctypes.c_void_p
+            hwnd = u32.FindWindowW(None, APP_NOME)
+            if hwnd:
+                hwnd = ctypes.c_void_p(hwnd)
+                if u32.IsIconic(hwnd):
+                    u32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                u32.SetForegroundWindow(hwnd)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def escolher_pasta(atual):
@@ -1475,18 +1554,20 @@ def main():
         return
 
     global BANDEJA
+    # Clicou no atalho com o Shark já aberto (talvez escondido na bandeja): mostra a janela dele e sai.
+    if ja_esta_aberto():
+        _avisar_janela_aberta()
+        return
+
     import webview
     servidor = iniciar_servidor(0)  # porta livre
+    registrar_instancia(servidor.server_address[1])
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
     JANELA = webview.create_window(APP_NOME, url, width=980, height=680, min_size=(640, 480),
                                    background_color="#111111")
 
-    def mostrar():
-        JANELA.show()
-        JANELA.restore()
-
     import bandeja
-    BANDEJA = bandeja.criar(os.path.join(PASTA_RECURSOS, "icone.ico"), mostrar, sair_do_programa)
+    BANDEJA = bandeja.criar(os.path.join(PASTA_RECURSOS, "icone.ico"), trazer_janela_para_frente, sair_do_programa)
     avisou = []
 
     def ao_fechar():
