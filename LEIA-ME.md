@@ -1,4 +1,4 @@
-# Shark Downloader
+# Woni Downloader
 
 Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
 
@@ -8,7 +8,7 @@ Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
 |---|---|
 | `baixador.py` | o programa: servidor local, lógica do yt-dlp e a janela (pywebview) |
 | `index.html` | a interface (tela principal e ajustes) |
-| `build.bat` | gera `Shark Downloader.exe` e o pacote `.rar` para distribuir |
+| `build.bat` | gera `Woni Downloader.exe` e o pacote `.rar` para distribuir |
 | `requirements.txt` | dependências do Python |
 | `icone.ico` | ícone do .exe |
 
@@ -20,10 +20,10 @@ Baixador de vídeos para Windows (yt-dlp + ffmpeg) que abre na própria janela.
 O script faz tudo sozinho:
 
 1. instala/atualiza `yt-dlp[default]`, `pywebview` e `pyinstaller`;
-2. gera `Shark Downloader.exe` com PyInstaller (`--onefile --windowed`, `index.html` via `--add-data` com caminho absoluto, `--collect-submodules yt_dlp`);
+2. gera `Woni Downloader.exe` com PyInstaller (`--onefile --windowed`, `index.html` via `--add-data` com caminho absoluto, `--collect-submodules yt_dlp`);
 3. baixa o ffmpeg **essentials** (gyan.dev) e copia `ffmpeg.exe` e `ffprobe.exe` para `ffmpeg\`;
 4. baixa o `deno.exe` (o YouTube hoje exige um runtime de JavaScript, sem ele muitos vídeos falham ou vêm só em baixa qualidade);
-5. monta `dist\Shark Downloader\` (Shark Downloader.exe + ffmpeg.exe + ffprobe.exe + deno.exe) e compacta em `dist\Shark Downloader.rar`. Sem o WinRAR instalado, gera `.zip` no lugar.
+5. monta `dist\Woni Downloader\` (Woni Downloader.exe + ffmpeg.exe + ffprobe.exe + deno.exe) e compacta em `dist\Woni Downloader.rar`. Sem o WinRAR instalado, gera `.zip` no lugar.
 
 Para não incluir o deno (pacote ~40 MB menor, mas o YouTube pode falhar): `build.bat sem-deno`.
 
@@ -48,6 +48,14 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.6
+
+- O programa agora se chama **Woni Downloader** (antes era Shark Downloader). O histórico, os ajustes e o login do
+  Telegram continuam, porque a pasta de dados (`%LOCALAPPDATA%\SharkDownloader`) não mudou.
+- O instalador novo substitui a instalação antiga do Shark: tira a pasta e os atalhos antigos e cria os do Woni.
+- Quem está na versão 1.5 precisa instalar a 1.6 pelo `Woni-Downloader-Setup.exe` uma vez, porque a 1.5 procura o
+  arquivo com o nome antigo e não consegue se atualizar sozinha. Da 1.6 em diante, a atualização automática volta a funcionar.
+
 ## Novidades da versão 1.5
 
 - Visual novo, mais moderno: lista em cartão flutuante, capas maiores, status em etiquetas coloridas e barra de progresso com degradê.
@@ -57,8 +65,8 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - Modo GIF em "Adicionar link": transforma o vídeo de qualquer site em GIF (até 480 px, 15 quadros por segundo).
   Dá para escolher o trecho; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.
   Antes, a conversão em GIF só acontecia com os GIFs animados do X.
-- Instalador para Windows: cada release agora tem o `Shark-Downloader-Setup.exe`. Ele instala sem pedir administrador
-  (em `%LOCALAPPDATA%\Programs\Shark Downloader`), cria atalho no Menu Iniciar (e na área de trabalho, se quiser)
+- Instalador para Windows: cada release agora tem o `Woni-Downloader-Setup.exe`. Ele instala sem pedir administrador
+  (em `%LOCALAPPDATA%\Programs\Woni Downloader`), cria atalho no Menu Iniciar (e na área de trabalho, se quiser)
   e aparece em "Aplicativos instalados" para desinstalar. O `.zip` portátil continua existindo, e é por ele que o
   programa se atualiza sozinho. O instalador é gerado pelo `instalador.iss` (Inno Setup).
 
@@ -69,18 +77,18 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Cortar um trecho**: em "Adicionar link", preencha "de" e "até" (por exemplo 1:20 até 2:45). O arquivo sai com "(trecho …)" no nome.
 - **Legendas** (opcional): sem legenda, arquivo `.srt` separado ou embutida no vídeo. O idioma (português, inglês, espanhol, os dois ou todos) e o uso das automáticas ficam em Ajustes > Vídeo, e dá para trocar em cada download.
 - **Capa e dados nas músicas**: no modo Áudio, o arquivo sai com capa, título e artista (mp3, m4a, opus e ogg). Desliga em Ajustes > Áudio.
-- **Aviso do Windows** quando um download termina, e **ícone perto do relógio**: fechar a janela deixa o Shark rodando lá, com os downloads continuando. Clique no ícone para abrir e, com o botão direito, em Sair. As duas opções ficam em Ajustes > Outros.
-- **Atualização do Shark**: ao abrir, o programa procura um release mais novo no GitHub e oferece **Atualizar e reabrir** (baixa o zip, troca os arquivos ao lado do .exe e reabre). Também há o botão "Procurar atualização" em Ajustes > Outros. Só funciona se os releases puderem ser baixados sem login (repositório público).
+- **Aviso do Windows** quando um download termina, e **ícone perto do relógio**: fechar a janela deixa o Woni rodando lá, com os downloads continuando. Clique no ícone para abrir e, com o botão direito, em Sair. As duas opções ficam em Ajustes > Outros.
+- **Atualização do Woni**: ao abrir, o programa procura um release mais novo no GitHub e oferece **Atualizar e reabrir** (baixa o zip, troca os arquivos ao lado do .exe e reabre). Também há o botão "Procurar atualização" em Ajustes > Outros. Só funciona se os releases puderem ser baixados sem login (repositório público).
 - **Vários de uma vez**:
-  - Canal inteiro do Telegram: cole `https://t.me/nome_do_canal` e o Shark baixa as fotos e vídeos dos últimos posts (10 a 200, em Ajustes > Telegram). Sem login funciona com canais públicos; com login, também com os privados em que você está.
+  - Canal inteiro do Telegram: cole `https://t.me/nome_do_canal` e o Woni baixa as fotos e vídeos dos últimos posts (10 a 200, em Ajustes > Telegram). Sem login funciona com canais públicos; com login, também com os privados em que você está.
   - Playlists e perfis: "baixar a playlist inteira" agora tem um máximo de itens (10, 25, 50, 100 ou todos).
 - **Limite de velocidade** por download (500 KB/s a 10 MB/s), em Ajustes > Outros.
 
 ## Novidades da versão 1.3
 
-- **Login do Telegram** (Ajustes > Telegram): com a sua conta, o Shark baixa de canais e grupos privados (links `t.me/c/...`), em qualidade original e sem limite de tamanho. Canais públicos também passam a baixar pela conta.
-  1. Em [my.telegram.org](https://my.telegram.org), entre com o seu número e abra **API development tools**. Crie um app (título "Shark Downloader", nome curto "sharkdl", plataforma Desktop) e copie o **api_id** e o **api_hash**.
-  2. No Shark, cole os dois, digite o telefone com o código do país e clique em **Enviar código**.
+- **Login do Telegram** (Ajustes > Telegram): com a sua conta, o Woni baixa de canais e grupos privados (links `t.me/c/...`), em qualidade original e sem limite de tamanho. Canais públicos também passam a baixar pela conta.
+  1. Em [my.telegram.org](https://my.telegram.org), entre com o seu número e abra **API development tools**. Crie um app (título "Woni Downloader", nome curto "sharkdl", plataforma Desktop) e copie o **api_id** e o **api_hash**.
+  2. No Woni, cole os dois, digite o telefone com o código do país e clique em **Enviar código**.
   3. Digite o código que chegou no Telegram (e a senha, se a conta tiver verificação em duas etapas).
   - A sessão fica em `%LOCALAPPDATA%\SharkDownloader\telegram.session`. Não compartilhe esse arquivo nem o api_hash. **Sair** encerra a sessão e apaga o arquivo.
   - Usa o [Telethon](https://github.com/LonamiWebs/Telethon) (com `cryptg` para baixar mais rápido).

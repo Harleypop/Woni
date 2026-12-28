@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shark Downloader</title>
+<title>Woni Downloader</title>
 <script>
   // aplica o tema salvo antes do primeiro desenho, para a tela não piscar com a cor errada
   (function () {
@@ -331,7 +331,7 @@
 <aside>
   <div class="marca">
     <span class="logo"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M6 22Q14 18 19 5Q17 14 25 22Z"/><rect x="4" y="21.5" width="24" height="2.5" rx="1.25"/></svg></span>
-    <div>Shark Downloader<small>vídeos, músicas e fotos</small></div>
+    <div>Woni Downloader<small>vídeos, músicas e fotos</small></div>
   </div>
   <div class="titulo-sec">Biblioteca</div>
   <button class="cat" data-filtro="todos" aria-current="true"><svg><use href="#i-todos"/></svg>Todos<span class="n"></span></button>
@@ -631,7 +631,7 @@
           <div class="segmentado" data-chave="bandeja">
             <button data-valor="true">continuar perto do relógio</button><button data-valor="false">sair do programa</button>
           </div>
-          <div class="dica">Perto do relógio, os downloads continuam. Clique no ícone do Shark para abrir de novo.</div>
+          <div class="dica">Perto do relógio, os downloads continuam. Clique no ícone do Woni para abrir de novo.</div>
         </div>
         <div>
           <span class="rotulo">Downloads ao mesmo tempo</span>
@@ -658,7 +658,7 @@
         </div>
         <div class="info-ytdlp">
           <div class="linha" style="align-items:center">
-            <div class="dica" id="versao-app" style="margin:0;flex:1">Shark Downloader …</div>
+            <div class="dica" id="versao-app" style="margin:0;flex:1">Woni Downloader …</div>
             <button class="botao" type="button" id="procurar-app">Procurar atualização</button>
           </div>
           <div class="dica" id="versao" style="margin:0">yt-dlp …</div>
@@ -681,7 +681,7 @@
           <div class="dica">Links de canais e grupos privados (t.me/c/...) e de canais públicos baixam pela sua conta, em qualidade original.</div>
         </div>
         <div id="tg-login">
-          <div class="dica" style="margin:0 0 4px">Sem login, o Shark só baixa de canais públicos. Para canais e grupos privados (links t.me/c/...), entre com a sua conta. A sessão fica salva só neste PC.</div>
+          <div class="dica" style="margin:0 0 4px">Sem login, o Woni só baixa de canais públicos. Para canais e grupos privados (links t.me/c/...), entre com a sua conta. A sessão fica salva só neste PC.</div>
           <span class="rotulo">api_id e api_hash</span>
           <div class="linha">
             <input class="campo" id="tg-api-id" type="text" placeholder="api_id" spellcheck="false" autocomplete="off" style="flex:0 0 110px">
@@ -866,7 +866,7 @@ function pintarQualidades() {
   const caixa = $("#qualidades"); caixa.replaceChildren();
   const dica = $("#qualidade-dica");
   if (!formatos) { dica.textContent = 'Usa a qualidade dos Ajustes. Clique em "Ver qualidades" para escolher com o tamanho de cada uma.'; return; }
-  if (formatos.telegram) { dica.textContent = "No Telegram, o Shark baixa sempre a melhor qualidade disponível."; return; }
+  if (formatos.telegram) { dica.textContent = "No Telegram, o Woni baixa sempre a melhor qualidade disponível."; return; }
   if (formatos.playlist) { dica.textContent = `É uma playlist com ${formatos.playlist} itens: usa a qualidade dos Ajustes em todos.`; return; }
   const lista = formatos.opcoes.filter(o => ajustes.modo === "audio" ? o.tipo === "audio" : true);
   const padrao = el("button", "", "padrão dos Ajustes"); padrao.type = "button";
@@ -1179,7 +1179,7 @@ api("/api/info").then(i => {
   info = i;
   $("#versao").textContent = `yt-dlp ${i.ytdlp} (${i.origem})`;
   $("#rodape-versao").textContent = `v${i.versao} · yt-dlp ${i.ytdlp}`;
-  $("#versao-app").textContent = `Shark Downloader ${i.versao}`;
+  $("#versao-app").textContent = `Woni Downloader ${i.versao}`;
   enviarPreferencias();
   setTimeout(verificarApp, 2500);
   $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;
@@ -1188,18 +1188,18 @@ api("/api/info").then(i => {
   setTimeout(verificarYtdlp, 1500);
 }).catch(() => {});
 
-// ---------- versão nova do Shark
+// ---------- versão nova do Woni
 let appNovo = null;
 async function verificarApp(manual) {
   let r;
   try { r = await api("/api/app-atualizacao"); } catch { r = { ok: false }; }
   if (!r.ok) {
-    if (manual) toast(r.erro === "privado" ? "Não deu para ver as versões: o repositório do Shark no GitHub está privado." : "Não deu para procurar atualização agora.", 5000);
+    if (manual) toast(r.erro === "privado" ? "Não deu para ver as versões: o repositório do Woni no GitHub está privado." : "Não deu para procurar atualização agora.", 5000);
     return;
   }
   if (!r.nova) { if (manual) toast(`Você já está na versão mais nova (${r.atual}).`); return; }
   appNovo = r;
-  $("#faixa-app-msg").textContent = `Versão nova do Shark: ${r.ultima} (você usa a ${r.atual}).`;
+  $("#faixa-app-msg").textContent = `Versão nova do Woni: ${r.ultima} (você usa a ${r.atual}).`;
   $("#faixa-app-atualizar").hidden = !r.podeAtualizar;
   $("#faixa-app").hidden = false;
   if (manual) { fechar("#j-ajustes"); }

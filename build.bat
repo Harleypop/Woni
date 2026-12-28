@@ -1,6 +1,6 @@
 @echo off
 rem ==========================================================================
-rem  Shark Downloader - gera Shark Downloader.exe e o pacote para distribuir (.rar)
+rem  Woni Downloader - gera Woni Downloader.exe e o pacote para distribuir (.rar)
 rem  Requisitos: Windows 10/11, Python 3.10+ no PATH (marque "Add to PATH").
 rem  Uso: clique duas vezes neste arquivo, ou rode "build.bat" no cmd.
 rem       build.bat sem-deno   -> não inclui o deno.exe (o YouTube pode falhar)
@@ -8,7 +8,7 @@ rem ==========================================================================
 setlocal EnableExtensions
 cd /d "%~dp0"
 set "RAIZ=%~dp0"
-set "PACOTE=%RAIZ%dist\Shark Downloader"
+set "PACOTE=%RAIZ%dist\Woni Downloader"
 set "BAIXAR=%RAIZ%build\baixados"
 
 echo.
@@ -17,10 +17,10 @@ python -m pip install --upgrade pip >nul
 python -m pip install --upgrade -r "%RAIZ%requirements.txt" || goto :erro
 
 echo.
-echo [2/5] Gerando Shark Downloader.exe...
+echo [2/5] Gerando Woni Downloader.exe...
 rem --add-data com caminho ABSOLUTO: o --specpath muda a pasta base dos caminhos relativos.
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-  --name "Shark Downloader" ^
+  --name "Woni Downloader" ^
   --icon "%RAIZ%icone.ico" ^
   --add-data "%RAIZ%index.html;." ^
   --add-data "%RAIZ%icone.ico;." ^
@@ -63,7 +63,7 @@ echo.
 echo [5/5] Montando a pasta e compactando...
 if exist "%PACOTE%" rmdir /s /q "%PACOTE%"
 mkdir "%PACOTE%"
-copy /y "%RAIZ%build\exe\Shark Downloader.exe" "%PACOTE%\" >nul
+copy /y "%RAIZ%build\exe\Woni Downloader.exe" "%PACOTE%\" >nul
 copy /y "%RAIZ%ffmpeg\ffmpeg.exe" "%PACOTE%\" >nul
 copy /y "%RAIZ%ffmpeg\ffprobe.exe" "%PACOTE%\" >nul
 if /i not "%~1"=="sem-deno" copy /y "%RAIZ%ffmpeg\deno.exe" "%PACOTE%\" >nul
@@ -72,20 +72,20 @@ set "RAR="
 if exist "%ProgramFiles%\WinRAR\Rar.exe" set "RAR=%ProgramFiles%\WinRAR\Rar.exe"
 if exist "%ProgramFiles(x86)%\WinRAR\Rar.exe" set "RAR=%ProgramFiles(x86)%\WinRAR\Rar.exe"
 pushd "%RAIZ%dist"
-if exist "Shark Downloader.rar" del "Shark Downloader.rar"
-if exist "Shark Downloader.zip" del "Shark Downloader.zip"
+if exist "Woni Downloader.rar" del "Woni Downloader.rar"
+if exist "Woni Downloader.zip" del "Woni Downloader.zip"
 if defined RAR (
-  "%RAR%" a -r -m5 "Shark Downloader.rar" "Shark Downloader" >nul || (popd & goto :erro)
+  "%RAR%" a -r -m5 "Woni Downloader.rar" "Woni Downloader" >nul || (popd & goto :erro)
   echo.
-  echo Pronto: dist\Shark Downloader.rar
+  echo Pronto: dist\Woni Downloader.rar
 ) else (
   echo     WinRAR nao encontrado: gerando .zip no lugar do .rar.
-  tar -a -c -f "Shark Downloader.zip" "Shark Downloader" || (popd & goto :erro)
+  tar -a -c -f "Woni Downloader.zip" "Woni Downloader" || (popd & goto :erro)
   echo.
-  echo Pronto: dist\Shark Downloader.zip
+  echo Pronto: dist\Woni Downloader.zip
 )
 popd
-echo Pasta: dist\Shark Downloader
+echo Pasta: dist\Woni Downloader
 echo.
 pause
 exit /b 0
