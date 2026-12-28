@@ -48,6 +48,20 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.5
+
+- Visual novo, mais moderno: lista em cartão flutuante, capas maiores, status em etiquetas coloridas e barra de progresso com degradê.
+- Temas de cores: Oceano (padrão), Turquesa, Esmeralda, Pôr do sol, Rosa, Uva, Âmbar e Grafite.
+- Aparência clara, escura, preta (fundo preto puro, bom para OLED) ou igual ao Windows.
+- Troque pelo botão "Tema" no canto de baixo da barra lateral, ou em Ajustes > Aparência. A escolha fica salva.
+- Modo GIF em "Adicionar link": transforma o vídeo de qualquer site em GIF (até 480 px, 15 quadros por segundo).
+  Dá para escolher o trecho; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.
+  Antes, a conversão em GIF só acontecia com os GIFs animados do X.
+- Instalador para Windows: cada release agora tem o `Shark-Downloader-Setup.exe`. Ele instala sem pedir administrador
+  (em `%LOCALAPPDATA%\Programs\Shark Downloader`), cria atalho no Menu Iniciar (e na área de trabalho, se quiser)
+  e aparece em "Aplicativos instalados" para desinstalar. O `.zip` portátil continua existindo, e é por ele que o
+  programa se atualiza sozinho. O instalador é gerado pelo `instalador.iss` (Inno Setup).
+
 ## Novidades da versão 1.4
 
 - **Miniatura e título** de cada download na lista, assim que ele começa.

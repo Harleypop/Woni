@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.4"
+APP_VERSAO = "1.5"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -163,6 +163,8 @@ def montar_opcoes(modo, aj):
     if modo == "mudo":
         # Nome próprio para não sobrescrever (nem ser confundido com) a versão normal.
         sufixo += " (mudo)"
+    elif modo == "gif":
+        sufixo += " (gif)"
     corte = aj.get("corte") or {}
     inicio, fim = segundos(corte.get("inicio")), segundos(corte.get("fim"))
     if inicio is not None or fim is not None:
@@ -199,9 +201,10 @@ def montar_opcoes(modo, aj):
     if formato == "webm" and codec == "h264":
         codec = "vp9"  # webm não aceita h264
 
-    if modo in ("auto", "mudo"):
+    if modo in ("auto", "mudo", "gif"):
         ordem = []
-        altura = ALTURAS.get(aj.get("qualidade", "1080"), 1080)
+        # GIF sai com no máximo 480 px de largura: baixar mais que 720p só deixaria tudo mais lento.
+        altura = 720 if modo == "gif" else ALTURAS.get(aj.get("qualidade", "1080"), 1080)
         if altura:
             ordem.append(f"res:{altura}")
         ordem.append(CODECS.get(codec, "vcodec:h264"))
@@ -224,7 +227,7 @@ def montar_opcoes(modo, aj):
             "preferredcodec": {"melhor": "best", "ogg": "vorbis"}.get(af, af),
             "preferredquality": str(aj.get("bitrate", "320")).rstrip("k"),
         })
-    elif modo == "mudo":
+    elif modo in ("mudo", "gif"):
         opcoes["format"] = "bv*/b"
     else:
         raise ValueError("modo inválido")
@@ -234,7 +237,7 @@ def montar_opcoes(modo, aj):
         opcoes["format"] = escolhido + ("" if modo == "audio" else "/" + opcoes["format"])
 
     legendas = aj.get("legendas", "nao")
-    if legendas in ("arquivo", "embutir") and modo != "audio":
+    if legendas in ("arquivo", "embutir") and modo not in ("audio", "gif"):
         idioma = aj.get("legendasIdioma", "pt")
         opcoes.update(writesubtitles=True, subtitleslangs=IDIOMAS_LEGENDA.get(idioma, [idioma + ".*"]),
                       # Automáticas em "todos" seriam dezenas de traduções (e o YouTube bloqueia).
@@ -251,6 +254,26 @@ def montar_opcoes(modo, aj):
             opcoes["outtmpl"] = {"default": opcoes["outtmpl"], "pl_thumbnail": ""}
             opcoes["postprocessors"].append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
     return opcoes, pasta, formato
+
+
+GIF_MAX_SEGUNDOS = 30
+
+
+def video_para_gif(caminho, segundos_max=None):
+    """Converte o vídeo em GIF (15 fps, até 480 px de largura, paleta própria) e apaga o vídeo."""
+    destino = os.path.splitext(caminho)[0] + ".gif"
+    filtro = ("fps=15,scale='min(480,iw)':-2:flags=lanczos,split[a][b];"
+              "[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5")
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", caminho]
+    if segundos_max:
+        cmd += ["-t", str(segundos_max)]
+    cmd += ["-vf", filtro, "-an", "-loop", "0", destino]
+    cod, _, err = rodar(cmd)
+    if cod != 0 or not os.path.exists(destino):
+        raise yt_dlp.utils.PostProcessingError("ffmpeg (gif): " + (err.strip()[-300:] or "não gerou o arquivo"))
+    if os.path.abspath(destino) != os.path.abspath(caminho):
+        os.remove(caminho)
+    return destino
 
 
 class Finalizar(PostProcessor):
@@ -279,19 +302,20 @@ class Finalizar(PostProcessor):
             os.replace(temp, base + ext)
             caminho = base + ext
 
+        elif self.modo == "gif":
+            # Modo GIF: qualquer vídeo vira GIF. Sem trecho escolhido, vídeos longos viram GIF só dos
+            # primeiros segundos, porque um GIF de vários minutos teria centenas de MB.
+            _, dur = ffprobe_streams(caminho)
+            dur = dur or info.get("duration") or 0
+            limite = GIF_MAX_SEGUNDOS if dur > GIF_MAX_SEGUNDOS else None
+            caminho = video_para_gif(caminho, limite)
+
         elif self.gif and self.modo == "auto" and info.get("extractor_key") == "Twitter":
             streams, dur = ffprobe_streams(caminho)
             dur = dur or info.get("duration") or 0
             sem_audio = not any(s.get("codec_type") == "audio" for s in streams)
             if sem_audio and 0 < dur < 60:
-                destino = os.path.splitext(caminho)[0] + ".gif"
-                filtro = ("fps=15,scale='min(480,iw)':-2:flags=lanczos,split[a][b];"
-                          "[a]palettegen[p];[b][p]paletteuse")
-                cod, _, err = rodar(["ffmpeg", "-y", "-v", "error", "-i", caminho, "-vf", filtro, "-loop", "0", destino])
-                if cod != 0:
-                    raise yt_dlp.utils.PostProcessingError("ffmpeg (gif): " + err.strip()[-300:])
-                os.remove(caminho)
-                caminho = destino
+                caminho = video_para_gif(caminho)
 
         info["filepath"] = caminho
         self.tarefa.arquivos.append(caminho)
@@ -1351,7 +1375,7 @@ class Manipulador(BaseHTTPRequestHandler):
                 modo = dados.get("modo", "auto")
                 if not url.lower().startswith(("http://", "https://")):
                     return self.responder(400, {"erro": "Cole um link que comece com http:// ou https://"})
-                if modo not in ("auto", "audio", "mudo"):
+                if modo not in ("auto", "audio", "mudo", "gif"):
                     return self.responder(400, {"erro": "modo inválido"})
                 ajustes = dados.get("ajustes") or {}
                 try:
@@ -1563,7 +1587,7 @@ def main():
     servidor = iniciar_servidor(0)  # porta livre
     registrar_instancia(servidor.server_address[1])
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
-    JANELA = webview.create_window(APP_NOME, url, width=980, height=680, min_size=(640, 480),
+    JANELA = webview.create_window(APP_NOME, url, width=1200, height=720, min_size=(640, 480),
                                    background_color="#111111")
 
     import bandeja

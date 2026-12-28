@@ -66,6 +66,18 @@ jobs:
           Copy-Item baixados\deno\deno.exe $pacote
           Get-ChildItem $pacote
 
+      - name: Gerar o instalador (Shark-Downloader-Setup.exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          $versao = (Select-String -Path baixador.py -Pattern '^APP_VERSAO = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc /Q "/DVersao=$versao.${{ github.run_number }}" "/DPasta=dist\Shark Downloader" instalador.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item dist\Shark-Downloader-Setup.exe
+
       # O release abaixo é o que vale. O artifact é só um extra e não pode derrubar o build
       # quando a cota de armazenamento do GitHub Actions enche.
       - name: Publicar (artifact)
@@ -73,10 +85,14 @@ jobs:
         continue-on-error: true
         with:
           name: Shark Downloader
-          path: dist/
+          path: |
+            dist/Shark Downloader/
+            dist/Shark-Downloader-Setup.exe
           retention-days: 7
 
+      # Só a main publica release. Rodar à mão em outro branch serve para testar o build.
       - name: Publicar (release, não expira)
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,4 +101,5 @@ jobs:
           $tag = "v$versao.${{ github.run_number }}"
           Compress-Archive -Path "dist\Shark Downloader" -DestinationPath "Shark-Downloader.zip" -Force
           $msg = git log -1 --pretty=%s
-          gh release create $tag "Shark-Downloader.zip" --title "Shark Downloader $tag" --notes "$msg" --latest
+          # o programa se atualiza sozinho pelo .zip; o Setup.exe é para quem instala pela primeira vez
+          gh release create $tag "Shark-Downloader.zip" "dist\Shark-Downloader-Setup.exe" --title "Shark Downloader $tag" --notes "$msg" --latest
