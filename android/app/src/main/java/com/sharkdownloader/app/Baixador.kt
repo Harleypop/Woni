@@ -11,7 +11,7 @@ import java.io.File
 class ErroExplicado(msg: String) : Exception(msg)
 
 /**
- * Baixa uma tarefa: monta as opções do yt-dlp, roda, trata mudo/GIF/Telegram e publica em Download/Shark Downloader.
+ * Baixa uma tarefa: monta as opções do yt-dlp, roda, trata mudo/GIF/Telegram e publica em Download/Woni.
  * Mesmas regras do programa do computador (baixador.py, montar_opcoes).
  */
 class Baixador(private val context: Context, private val t: Tarefa) {

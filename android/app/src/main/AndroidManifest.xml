@@ -18,7 +18,7 @@
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Shark Downloader"
+        android:label="Woni"
         android:requestLegacyExternalStorage="true"
         android:theme="@style/Tema"
         android:usesCleartextTraffic="false">
@@ -33,7 +33,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Compartilhar → Shark Downloader" em outros apps -->
+            <!-- "Compartilhar → Woni" em outros apps -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -45,13 +45,14 @@ python baixador.py --server   :: só o servidor, abra http://127.0.0.1:8765 no n
 
 O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica congelado na versão do build. Há dois caminhos:
 
-- **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
+- **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
 ## Novidades das versões 1.6 e 1.7
 
 - O programa agora se chama **Woni** (era Shark Downloader até a 1.5 e Woni Downloader na 1.6). O histórico, os ajustes e o login do
-  Telegram continuam, porque a pasta de dados (`%LOCALAPPDATA%\SharkDownloader`) não mudou.
+  Telegram continuam: na primeira vez que o Woni abre, a pasta de dados `%LOCALAPPDATA%\SharkDownloader` passa a se
+  chamar `%LOCALAPPDATA%\Woni`, com tudo dentro.
 - O instalador novo substitui a instalação antiga do Shark: tira a pasta e os atalhos antigos e cria os do Woni.
 - Quem está na versão 1.5 precisa instalar a versão nova pelo `Woni-Setup.exe` uma vez, porque a 1.5 procura o
   arquivo com o nome antigo e não consegue se atualizar sozinha. Da 1.6 em diante, a atualização automática volta a funcionar.
@@ -87,10 +88,10 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 ## Novidades da versão 1.3
 
 - **Login do Telegram** (Ajustes > Telegram): com a sua conta, o Woni baixa de canais e grupos privados (links `t.me/c/...`), em qualidade original e sem limite de tamanho. Canais públicos também passam a baixar pela conta.
-  1. Em [my.telegram.org](https://my.telegram.org), entre com o seu número e abra **API development tools**. Crie um app (título "Woni", nome curto "sharkdl", plataforma Desktop) e copie o **api_id** e o **api_hash**.
+  1. Em [my.telegram.org](https://my.telegram.org), entre com o seu número e abra **API development tools**. Crie um app (título "Woni", nome curto "woni", plataforma Desktop) e copie o **api_id** e o **api_hash**.
   2. No Woni, cole os dois, digite o telefone com o código do país e clique em **Enviar código**.
   3. Digite o código que chegou no Telegram (e a senha, se a conta tiver verificação em duas etapas).
-  - A sessão fica em `%LOCALAPPDATA%\SharkDownloader\telegram.session`. Não compartilhe esse arquivo nem o api_hash. **Sair** encerra a sessão e apaga o arquivo.
+  - A sessão fica em `%LOCALAPPDATA%\Woni\telegram.session`. Não compartilhe esse arquivo nem o api_hash. **Sair** encerra a sessão e apaga o arquivo.
   - Usa o [Telethon](https://github.com/LonamiWebs/Telethon) (com `cryptg` para baixar mais rápido).
 
 ## Novidades da versão 1.2
@@ -103,7 +104,7 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 
 ## Novidades da versão 1.1
 
-- A lista de downloads fica salva ao fechar o programa (`%LOCALAPPDATA%\SharkDownloader\historico.json`).
+- A lista de downloads fica salva ao fechar o programa (`%LOCALAPPDATA%\Woni\historico.json`).
 - Botão **Tentar de novo** para downloads com erro ou parados (ou dois cliques na linha).
 - Erros comuns explicados em português; a mensagem original do yt-dlp aparece ao passar o mouse.
 - Ao abrir, avisa se existe um yt-dlp mais novo, com botão para atualizar.

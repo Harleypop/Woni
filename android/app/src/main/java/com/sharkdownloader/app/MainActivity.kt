@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.linkRecebido && window.linkRecebido()", null)
     }
 
-    /** "Compartilhar → Shark Downloader": pega o primeiro link do texto compartilhado. */
+    /** "Compartilhar → Woni": pega o primeiro link do texto compartilhado. */
     private fun receber(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val texto = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
