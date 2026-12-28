@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 APP_NOME = "Woni"
-APP_VERSAO = "1.7"
+APP_VERSAO = "1.8"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -1351,6 +1351,9 @@ class Manipulador(BaseHTTPRequestHandler):
         rota = urlparse(self.path).path
         if rota in ("/", "/index.html"):
             self.responder(200, ler_index(), "text/html; charset=utf-8")
+        elif rota == "/idiomas.js":
+            with open(os.path.join(PASTA_RECURSOS, "idiomas.js"), "rb") as f:
+                self.responder(200, f.read(), "text/javascript; charset=utf-8")
         elif rota == "/api/tarefas":
             with TRAVA_LISTA:
                 tarefas = [TAREFAS[i].json() for i in ORDEM]

@@ -23,6 +23,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
   --name "Woni" ^
   --icon "%RAIZ%icone.ico" ^
   --add-data "%RAIZ%index.html;." ^
+  --add-data "%RAIZ%idiomas.js;." ^
   --add-data "%RAIZ%icone.ico;." ^
   --collect-submodules yt_dlp ^
   --collect-all yt_dlp_ejs ^

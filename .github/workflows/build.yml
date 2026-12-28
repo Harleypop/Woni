@@ -36,6 +36,7 @@ jobs:
             --name "Woni" `
             --icon "$raiz\icone.ico" `
             --add-data "$raiz\index.html;." `
+            --add-data "$raiz\idiomas.js;." `
             --add-data "$raiz\icone.ico;." `
             --collect-submodules yt_dlp `
             --collect-all yt_dlp_ejs `

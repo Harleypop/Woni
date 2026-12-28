@@ -243,6 +243,7 @@
   .modos .mini.preto { background: #000; } .modos .mini.preto i:last-child { background: #0e0e10; }
   .modos .mini.sistema { background: linear-gradient(135deg, #eef0f5 50%, #12141a 50%); }
   .modos .mini.sistema i:last-child { background: linear-gradient(135deg, #fff 50%, #1c1f26 50%); }
+  .segmentado.idiomas { display: flex; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -368,6 +369,12 @@
     <button type="button" data-aba="outros">Outros</button>
   </div>
   <div class="grupo" data-grupo="aparencia">
+    <div>
+      <span class="rotulo">Idioma</span>
+      <div class="segmentado idiomas" data-chave="idioma">
+        <button type="button" data-valor="auto">Igual ao sistema</button><button type="button" data-valor="pt" data-sem-traducao>Português</button><button type="button" data-valor="en" data-sem-traducao>English</button><button type="button" data-valor="es" data-sem-traducao>Español</button><button type="button" data-valor="fr" data-sem-traducao>Français</button><button type="button" data-valor="de" data-sem-traducao>Deutsch</button><button type="button" data-valor="it" data-sem-traducao>Italiano</button>
+      </div>
+    </div>
     <div>
       <span class="rotulo">Cor do tema</span>
       <div class="temas" data-chave="tema">
@@ -539,13 +546,14 @@
 
 <div id="toast" role="status"></div>
 
+<script src="idiomas.js"></script>
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
   audioFormato: "mp3", bitrate: "320", gif: true, playlist: false, simultaneos: 2, detectar: true,
   legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
   limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true,
-  tema: "oceano", aparencia: "sistema"
+  tema: "oceano", aparencia: "sistema", idioma: "auto"
 };
 const CHAVE = "woni:ajustes";
 const CHAVE_ANTIGA = "shark-downloader:ajustes";  // nome até a 1.4
@@ -589,8 +597,15 @@ function aplicarTema() {
   raiz.dataset.modo = modo;
 }
 escuroDoSistema.addEventListener("change", aplicarTema);
+let idiomaPintado = null;
+function aplicarIdioma() {
+  if (!window.WoniIdioma || idiomaPintado === ajustes.idioma) return;
+  idiomaPintado = ajustes.idioma;
+  WoniIdioma.aplicar(ajustes.idioma);
+}
 function pintar() {
   aplicarTema();
+  aplicarIdioma();
   $$("[data-chave]").forEach(g => {
     const v = String(ajustes[g.dataset.chave]);
     g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === v)));
