@@ -1,4 +1,4 @@
-"""Shark Downloader - baixador de vídeos (yt-dlp + ffmpeg) numa janela nativa.
+"""Woni Downloader - baixador de vídeos (yt-dlp + ffmpeg) numa janela nativa.
 
 Uso:
     python baixador.py              abre a janela (pywebview)
@@ -23,8 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.5"
+APP_NOME = "Woni Downloader"
+APP_VERSAO = "1.6"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -852,7 +852,7 @@ def limpar_erro(msg):
 # Erros comuns do yt-dlp explicados em português. A mensagem original fica no "detalhe".
 EXPLICACOES = [
     (("ffmpeg not found", "ffprobe not found", "ffmpeg is not installed", "ffprobe and ffmpeg"),
-     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Shark Downloader.exe."),
+     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Woni Downloader.exe."),
     (("private video", "video is private", "this post is private"),
      "Vídeo privado. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
     (("confirm your age", "age-restricted", "age restricted", "inappropriate for some users"),
@@ -1225,7 +1225,7 @@ def versao_app():
 
 
 def verificar_app():
-    """Procura um release mais novo do Shark no GitHub."""
+    """Procura um release mais novo do Woni no GitHub."""
     if _VERIFICACAO_APP:
         return _VERIFICACAO_APP
     req = urllib.request.Request(f"https://api.github.com/repos/{REPO_APP}/releases/latest",
@@ -1249,17 +1249,20 @@ def verificar_app():
     return _VERIFICACAO_APP
 
 
+NOMES_EXE = {APP_NOME.lower() + ".exe", "shark downloader.exe"}  # aceita o nome antigo do programa
+
+
 def atualizar_app():
     """Baixa o zip do release novo, troca os arquivos ao lado do .exe e reabre o programa."""
     v = verificar_app()
     if not v.get("ok") or not v.get("nova"):
-        return {"ok": False, "mensagem": "Não há versão nova do Shark."}
+        return {"ok": False, "mensagem": "Não há versão nova do Woni."}
     if not (CONGELADO and WINDOWS):
-        return {"ok": False, "mensagem": "A atualização automática só funciona no Shark Downloader.exe."}
+        return {"ok": False, "mensagem": "A atualização automática só funciona no Woni Downloader.exe."}
     pasta = os.path.join(PASTA_DADOS, "atualizacao")
     shutil.rmtree(pasta, ignore_errors=True)
     os.makedirs(pasta)
-    destino_zip = os.path.join(pasta, "shark.zip")
+    destino_zip = os.path.join(pasta, "atualizacao.zip")
     req = urllib.request.Request(v["zip"], headers={"User-Agent": APP_NOME})
     with urllib.request.urlopen(req, timeout=120) as r, open(destino_zip, "wb") as f:
         shutil.copyfileobj(r, f)
@@ -1267,11 +1270,15 @@ def atualizar_app():
     with zipfile.ZipFile(destino_zip) as z:
         z.extractall(novo)
     exe = next((os.path.join(raiz, a) for raiz, _, arqs in os.walk(novo) for a in arqs
-                if a.lower() == "shark downloader.exe"), None)
+                if a.lower() in NOMES_EXE), None)
     if not exe:
-        return {"ok": False, "mensagem": "O pacote baixado não tem o Shark Downloader.exe."}
+        return {"ok": False, "mensagem": "O pacote baixado não tem o Woni Downloader.exe."}
     origem = os.path.dirname(exe)
     atual_exe = sys.executable
+    # Se o nome do programa mudou entre as versões, abre o .exe novo e apaga o antigo.
+    novo_exe = os.path.join(PASTA_APP, os.path.basename(exe))
+    apagar_antigo = (f'del /f /q "{atual_exe}" >nul 2>&1'
+                     if os.path.normcase(novo_exe) != os.path.normcase(atual_exe) else "")
     script = os.path.join(pasta, "atualizar.bat")
     with open(script, "w", encoding="utf-8") as f:
         f.write(f"""@echo off
@@ -1279,11 +1286,12 @@ chcp 65001 >nul
 :espera
 tasklist /FI "PID eq {os.getpid()}" 2>nul | find "{os.getpid()}" >nul && (timeout /t 1 /nobreak >nul & goto espera)
 xcopy /E /Y /Q /I "{origem}\\*" "{PASTA_APP}" >nul
-start "" "{atual_exe}"
+{apagar_antigo}
+start "" "{novo_exe}"
 """)
     subprocess.Popen(["cmd", "/c", script], creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED, NEW_GROUP
     threading.Timer(0.8, sair_do_programa).start()
-    return {"ok": True, "mensagem": f"Atualizando para a versão {v['ultima']}. O Shark vai reabrir sozinho."}
+    return {"ok": True, "mensagem": f"Atualizando para a versão {v['ultima']}. O Woni vai reabrir sozinho."}
 
 
 SAINDO = False
@@ -1478,7 +1486,7 @@ _MUTEX = None  # fica aberto enquanto o programa roda; o Windows solta sozinho q
 
 
 def ja_esta_aberto():
-    """True se já existe outro Shark Downloader aberto nesta sessão do Windows."""
+    """True se já existe outro Woni Downloader aberto nesta sessão do Windows."""
     global _MUTEX
     if WINDOWS:
         import ctypes
@@ -1578,7 +1586,7 @@ def main():
         return
 
     global BANDEJA
-    # Clicou no atalho com o Shark já aberto (talvez escondido na bandeja): mostra a janela dele e sai.
+    # Clicou no atalho com o Woni já aberto (talvez escondido na bandeja): mostra a janela dele e sai.
     if ja_esta_aberto():
         _avisar_janela_aberta()
         return
@@ -1600,7 +1608,7 @@ def main():
             JANELA.hide()
             if not avisou:
                 avisou.append(1)
-                BANDEJA.notificar("O Shark continua aberto",
+                BANDEJA.notificar("O Woni continua aberto",
                                   "Ele fica perto do relógio. Clique no ícone para abrir, ou com o botão direito em Sair.")
             return False
         return True
