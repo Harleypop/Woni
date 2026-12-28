@@ -13,10 +13,10 @@ class Bandeja:
         self._pystray = pystray
         imagem = Image.open(icone_ico)
         menu = pystray.Menu(
-            pystray.MenuItem("Abrir Woni Downloader", lambda *_: ao_abrir(), default=True),
+            pystray.MenuItem("Abrir Woni", lambda *_: ao_abrir(), default=True),
             pystray.MenuItem("Sair", lambda *_: ao_sair()),
         )
-        self.icone = pystray.Icon("SharkDownloader", imagem, "Woni Downloader", menu)
+        self.icone = pystray.Icon("SharkDownloader", imagem, "Woni", menu)
         self._trava = threading.Lock()
         # run_detached deixa o ícone rodando sem travar a janela (o laço da janela fica na thread principal).
         self.icone.run_detached()

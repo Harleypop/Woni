@@ -1,34 +1,34 @@
-; Instalador do Woni Downloader (Inno Setup 6).
-; O GitHub Actions compila com:  ISCC /DVersao=1.5.123 /DPasta="dist\Woni Downloader" instalador.iss
-; Instala só para o usuário atual (sem pedir administrador) em %LOCALAPPDATA%\Programs\Woni Downloader,
+; Instalador do Woni (Inno Setup 6).
+; O GitHub Actions compila com:  ISCC /DVersao=1.5.123 /DPasta="dist\Woni" instalador.iss
+; Instala só para o usuário atual (sem pedir administrador) em %LOCALAPPDATA%\Programs\Woni,
 ; para o botão "Atualizar e reabrir" do programa continuar conseguindo trocar os arquivos sozinho.
 
 #ifndef Versao
   #define Versao "1.0"
 #endif
 #ifndef Pasta
-  #define Pasta "dist\Woni Downloader"
+  #define Pasta "dist\Woni"
 #endif
 
 [Setup]
 AppId={{6E2B1C4A-5F3D-4B8E-9A71-2C0D5E8F4A11}
-AppName=Woni Downloader
+AppName=Woni
 AppVersion={#Versao}
-AppVerName=Woni Downloader {#Versao}
-AppPublisher=Woni Downloader
+AppVerName=Woni {#Versao}
+AppPublisher=Woni
 AppPublisherURL=https://github.com/Harleypop/shark-downloader
-DefaultDirName={autopf}\Woni Downloader
-DefaultGroupName=Woni Downloader
+DefaultDirName={autopf}\Woni
+DefaultGroupName=Woni
 ; o app se chamava Shark Downloader: mesmo AppId (atualiza a instalação antiga), mas na pasta com o nome novo
 UsePreviousAppDir=no
 UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=Woni-Downloader-Setup
+OutputBaseFilename=Woni-Setup
 SetupIconFile=icone.ico
-UninstallDisplayIcon={app}\Woni Downloader.exe
-UninstallDisplayName=Woni Downloader
+UninstallDisplayIcon={app}\Woni.exe
+UninstallDisplayName=Woni
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -50,17 +50,21 @@ Name: "atalho"; Description: "Criar atalho na área de trabalho"; GroupDescripti
 Type: filesandordirs; Name: "{autopf}\Shark Downloader"
 Type: filesandordirs; Name: "{autoprograms}\Shark Downloader"
 Type: files; Name: "{autodesktop}\Shark Downloader.lnk"
+; e da versão 1.6, que se chamava Woni Downloader
+Type: filesandordirs; Name: "{autopf}\Woni Downloader"
+Type: filesandordirs; Name: "{autoprograms}\Woni Downloader"
+Type: files; Name: "{autodesktop}\Woni Downloader.lnk"
 
 [Files]
 Source: "{#Pasta}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Woni Downloader"; Filename: "{app}\Woni Downloader.exe"
-Name: "{group}\Desinstalar o Woni Downloader"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Woni Downloader"; Filename: "{app}\Woni Downloader.exe"; Tasks: atalho
+Name: "{group}\Woni"; Filename: "{app}\Woni.exe"
+Name: "{group}\Desinstalar o Woni"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Woni"; Filename: "{app}\Woni.exe"; Tasks: atalho
 
 [Run]
-Filename: "{app}\Woni Downloader.exe"; Description: "Abrir o Woni Downloader agora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Woni.exe"; Description: "Abrir o Woni agora"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; arquivos que o próprio programa cria ao lado do .exe ao se atualizar

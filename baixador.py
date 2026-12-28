@@ -1,4 +1,4 @@
-"""Woni Downloader - baixador de vídeos (yt-dlp + ffmpeg) numa janela nativa.
+"""Woni - baixador de vídeos (yt-dlp + ffmpeg) numa janela nativa.
 
 Uso:
     python baixador.py              abre a janela (pywebview)
@@ -23,8 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-APP_NOME = "Woni Downloader"
-APP_VERSAO = "1.6"
+APP_NOME = "Woni"
+APP_VERSAO = "1.7"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -852,7 +852,7 @@ def limpar_erro(msg):
 # Erros comuns do yt-dlp explicados em português. A mensagem original fica no "detalhe".
 EXPLICACOES = [
     (("ffmpeg not found", "ffprobe not found", "ffmpeg is not installed", "ffprobe and ffmpeg"),
-     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Woni Downloader.exe."),
+     "Faltou o ffmpeg.exe ou o ffprobe.exe ao lado do Woni.exe."),
     (("private video", "video is private", "this post is private"),
      "Vídeo privado. Entre na conta no navegador e escolha esse navegador em Ajustes > Outros > Cookies."),
     (("confirm your age", "age-restricted", "age restricted", "inappropriate for some users"),
@@ -1249,7 +1249,7 @@ def verificar_app():
     return _VERIFICACAO_APP
 
 
-NOMES_EXE = {APP_NOME.lower() + ".exe", "shark downloader.exe"}  # aceita o nome antigo do programa
+NOMES_EXE = {APP_NOME.lower() + ".exe", "woni downloader.exe", "shark downloader.exe"}  # aceita o nome antigo do programa
 
 
 def atualizar_app():
@@ -1258,7 +1258,7 @@ def atualizar_app():
     if not v.get("ok") or not v.get("nova"):
         return {"ok": False, "mensagem": "Não há versão nova do Woni."}
     if not (CONGELADO and WINDOWS):
-        return {"ok": False, "mensagem": "A atualização automática só funciona no Woni Downloader.exe."}
+        return {"ok": False, "mensagem": "A atualização automática só funciona no Woni.exe."}
     pasta = os.path.join(PASTA_DADOS, "atualizacao")
     shutil.rmtree(pasta, ignore_errors=True)
     os.makedirs(pasta)
@@ -1272,7 +1272,7 @@ def atualizar_app():
     exe = next((os.path.join(raiz, a) for raiz, _, arqs in os.walk(novo) for a in arqs
                 if a.lower() in NOMES_EXE), None)
     if not exe:
-        return {"ok": False, "mensagem": "O pacote baixado não tem o Woni Downloader.exe."}
+        return {"ok": False, "mensagem": "O pacote baixado não tem o Woni.exe."}
     origem = os.path.dirname(exe)
     atual_exe = sys.executable
     # Se o nome do programa mudou entre as versões, abre o .exe novo e apaga o antigo.
@@ -1486,7 +1486,7 @@ _MUTEX = None  # fica aberto enquanto o programa roda; o Windows solta sozinho q
 
 
 def ja_esta_aberto():
-    """True se já existe outro Woni Downloader aberto nesta sessão do Windows."""
+    """True se já existe outro Woni aberto nesta sessão do Windows."""
     global _MUTEX
     if WINDOWS:
         import ctypes
