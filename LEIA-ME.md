@@ -48,6 +48,14 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.8
+
+- Idiomas: português, inglês, espanhol, francês, alemão e italiano, no PC e no celular. O app abre no idioma
+  do sistema; para trocar, vá em Ajustes > Aparência > Idioma.
+- As traduções ficam em `idiomas.js` (uma linha por texto, com a frase em português como chave). O mesmo arquivo
+  vai para o Android em `android/app/src/main/assets/idiomas.js`: ao mudar um, copie para o outro.
+- As mensagens de erro que vêm dos sites continuam em português.
+
 ## Novidades das versões 1.6 e 1.7
 
 - O programa agora se chama **Woni** (era Shark Downloader até a 1.5 e Woni Downloader na 1.6). O histórico, os ajustes e o login do

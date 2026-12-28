@@ -298,6 +298,7 @@
   @media (max-width: 1240px) { .ferr span { display: none; } .ferr { padding: 0 8px; } }
   @media (max-width: 1080px) { th.c-add, td.c-add { display: none; } th.c-st { width: 170px; } }
   @media (max-width: 900px) { th.c-vel, td.c-vel { display: none; } }
+  .segmentado.idiomas { display: flex; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -486,6 +487,12 @@
     </div>
     <div class="corpo" style="padding-top:16px">
       <div class="grupo" data-grupo="aparencia">
+        <div>
+          <span class="rotulo">Idioma</span>
+          <div class="segmentado idiomas" data-chave="idioma">
+            <button type="button" data-valor="auto">Igual ao sistema</button><button type="button" data-valor="pt" data-sem-traducao>Português</button><button type="button" data-valor="en" data-sem-traducao>English</button><button type="button" data-valor="es" data-sem-traducao>Español</button><button type="button" data-valor="fr" data-sem-traducao>Français</button><button type="button" data-valor="de" data-sem-traducao>Deutsch</button><button type="button" data-valor="it" data-sem-traducao>Italiano</button>
+          </div>
+        </div>
         <div>
           <span class="rotulo">Cor do tema</span>
           <div class="temas" data-chave="tema">
@@ -720,6 +727,7 @@
 
 <div id="toast" role="status"></div>
 
+<script src="/idiomas.js"></script>
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
@@ -727,7 +735,7 @@ const PADRAO = {
   simultaneos: 3, detectar: true,
   legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
   limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true, bandeja: true,
-  tema: "oceano", aparencia: "sistema"
+  tema: "oceano", aparencia: "sistema", idioma: "auto"
 };
 const CHAVE = "woni:ajustes";
 const CHAVE_ANTIGA = "shark-downloader:ajustes";  // nome até a 1.7
@@ -780,8 +788,15 @@ function aplicarTema() {
   $("#nome-tema-atual").textContent = NOMES_TEMA[tema] + " · " + (NOMES_APARENCIA[ajustes.aparencia] || NOMES_APARENCIA.sistema);
 }
 escuroDoSistema.addEventListener("change", aplicarTema);
+let idiomaPintado = null;
+function aplicarIdioma() {
+  if (!window.WoniIdioma || idiomaPintado === ajustes.idioma) return;
+  idiomaPintado = ajustes.idioma;
+  WoniIdioma.aplicar(ajustes.idioma);
+}
 function pintar() {
   aplicarTema();
+  aplicarIdioma();
   $$("[data-chave]").forEach(g => {
     const atual = String(ajustes[g.dataset.chave]);
     g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === atual)));
@@ -959,7 +974,7 @@ $("#escolher-pasta").onclick = async () => {
     if (r.pasta) { ajustes.pasta = r.pasta; salvar(); pintar(); }
   } catch (err) { toast(err.message); }
 };
-$("#restaurar").onclick = () => { const { modo, tema, aparencia } = ajustes; ajustes = Object.assign({}, PADRAO, { modo, tema, aparencia }); salvar(); pintar(); toast("Ajustes restaurados"); };
+$("#restaurar").onclick = () => { const { modo, tema, aparencia, idioma } = ajustes; ajustes = Object.assign({}, PADRAO, { modo, tema, aparencia, idioma }); salvar(); pintar(); toast("Ajustes restaurados"); };
 $("#atualizar").onclick = async () => {
   const b = $("#atualizar"); b.disabled = true; b.textContent = "Atualizando…";
   try { const r = await api("/api/atualizar", {}); toast(r.mensagem, 6000); }

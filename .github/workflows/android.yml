@@ -61,11 +61,13 @@ jobs:
           name: Woni Android
           path: saida/
 
+      # Só a main publica release. Rodar à mão em outro branch serve para testar o build.
       - name: Publicar (release)
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="android-v1.5.${{ github.run_number }}"
-          gh release create "$tag" saida/*.apk --target "${{ github.sha }}" --title "Woni para Android 1.5.${{ github.run_number }}" \
+          tag="android-v1.6.${{ github.run_number }}"
+          gh release create "$tag" saida/*.apk --target "${{ github.sha }}" --title "Woni para Android 1.6.${{ github.run_number }}" \
             --latest=false \
             --notes "Instale o arquivo arm64-v8a (a maioria dos celulares). Só use o armeabi-v7a em celulares antigos de 32 bits."

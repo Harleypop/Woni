@@ -15,7 +15,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = build
-        versionName = "1.5.$build"
+        versionName = "1.6.$build"
     }
 
     // Assinatura fixa (para o Android aceitar atualizar por cima): vem dos secrets do GitHub
