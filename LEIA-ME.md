@@ -48,6 +48,13 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\SharkDownloader\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.5
+
+- Visual novo, mais moderno: lista em cartão flutuante, capas maiores, status em etiquetas coloridas e barra de progresso com degradê.
+- Temas de cores: Oceano (padrão), Turquesa, Esmeralda, Pôr do sol, Rosa, Uva, Âmbar e Grafite.
+- Aparência clara, escura, preta (fundo preto puro, bom para OLED) ou igual ao Windows.
+- Troque pelo botão "Tema" no canto de baixo da barra lateral, ou em Ajustes > Aparência. A escolha fica salva.
+
 ## Novidades da versão 1.4
 
 - **Miniatura e título** de cada download na lista, assim que ele começa.

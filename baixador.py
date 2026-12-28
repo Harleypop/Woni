@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 APP_NOME = "Shark Downloader"
-APP_VERSAO = "1.4"
+APP_VERSAO = "1.5"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -1563,7 +1563,7 @@ def main():
     servidor = iniciar_servidor(0)  # porta livre
     registrar_instancia(servidor.server_address[1])
     url = f"http://127.0.0.1:{servidor.server_address[1]}/"
-    JANELA = webview.create_window(APP_NOME, url, width=980, height=680, min_size=(640, 480),
+    JANELA = webview.create_window(APP_NOME, url, width=1200, height=720, min_size=(640, 480),
                                    background_color="#111111")
 
     import bandeja
