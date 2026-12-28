@@ -45,9 +45,9 @@ object Ffmpeg {
     }
 }
 
-/** Copia o arquivo pronto para Download/Shark Downloader, onde aparece no gerenciador de arquivos e na galeria. */
+/** Copia o arquivo pronto para Download/Woni, onde aparece no gerenciador de arquivos e na galeria. */
 object Publicador {
-    const val SUBPASTA = "Shark Downloader"
+    const val SUBPASTA = "Woni"
 
     fun mime(arquivo: File): String =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(arquivo.extension.lowercase())

@@ -7,7 +7,7 @@
 <script>
   // aplica o tema salvo antes do primeiro desenho, para a tela não piscar com a cor errada
   (function () {
-    var a = {}; try { a = JSON.parse(localStorage.getItem("shark-downloader:ajustes") || "{}"); } catch (e) {}
+    var a = {}; try { a = JSON.parse(localStorage.getItem("woni:ajustes") || localStorage.getItem("shark-downloader:ajustes") || "{}"); } catch (e) {}
     var m = a.aparencia || "sistema";
     if (m === "sistema") m = matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
     document.documentElement.dataset.tema = a.tema || "oceano";
@@ -729,7 +729,8 @@ const PADRAO = {
   limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true, bandeja: true,
   tema: "oceano", aparencia: "sistema"
 };
-const CHAVE = "shark-downloader:ajustes";
+const CHAVE = "woni:ajustes";
+const CHAVE_ANTIGA = "shark-downloader:ajustes";  // nome até a 1.7
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 let ajustes = carregar();
@@ -739,7 +740,7 @@ let filtro = "todos";
 const selecionados = new Set();
 
 function carregar() {
-  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || "{}")); }
+  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || "{}")); }
   catch { return Object.assign({}, PADRAO); }
 }
 function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(ajustes)); } catch {} }
@@ -1243,14 +1244,14 @@ $("#faixa-ytdlp-atualizar").onclick = async () => {
 
 // ---------- link copiado
 let ultimoClip = "";
-try { ultimoClip = sessionStorage.getItem("shark:clip") || ""; } catch {}
+try { ultimoClip = sessionStorage.getItem("woni:clip") || ""; } catch {}
 async function verificarLinkCopiado() {
   if (!info.nativo || !ajustes.detectar || !$("#j-adicionar").hidden) return;
   let texto = "";
   try { texto = ((await api("/api/colar", {})).texto || "").trim(); } catch { return; }
   if (!/^https?:\/\/\S+$/i.test(texto) || texto === ultimoClip || tarefas.some(t => t.url === texto)) return;
   ultimoClip = texto;
-  try { sessionStorage.setItem("shark:clip", texto); } catch {}
+  try { sessionStorage.setItem("woni:clip", texto); } catch {}
   $("#faixa-link-url").textContent = texto;
   $("#faixa-link").hidden = false;
 }

@@ -43,9 +43,18 @@ else:
 
 # Pasta de dados do usuário (yt-dlp atualizado fica aqui).
 if WINDOWS:
-    PASTA_DADOS = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "SharkDownloader")
+    _BASE_DADOS = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
 else:
-    PASTA_DADOS = os.path.join(os.path.expanduser("~"), ".local", "share", "SharkDownloader")
+    _BASE_DADOS = os.path.join(os.path.expanduser("~"), ".local", "share")
+PASTA_DADOS = os.path.join(_BASE_DADOS, "Woni")
+# Até a 1.7 a pasta se chamava SharkDownloader: muda de nome uma vez, levando histórico, ajustes e o login do
+# Telegram. Se não der (outro programa usando um arquivo dela), continua usando a pasta antiga.
+_PASTA_ANTIGA = os.path.join(_BASE_DADOS, "SharkDownloader")
+if not os.path.isdir(PASTA_DADOS) and os.path.isdir(_PASTA_ANTIGA):
+    try:
+        os.rename(_PASTA_ANTIGA, PASTA_DADOS)
+    except OSError:
+        PASTA_DADOS = _PASTA_ANTIGA
 YTDLP_ATUALIZADO = os.path.join(PASTA_DADOS, "yt-dlp.zip")
 HISTORICO = os.path.join(PASTA_DADOS, "historico.json")
 
@@ -661,7 +670,7 @@ def _baixar_msgs_conta(tarefa, canal, chat_id, entradas, opcoes, formato, aj):
 
     op_foto, op_video = _opcoes_telegram(tarefa, opcoes)
     op_foto["enable_file_urls"] = op_video["enable_file_urls"] = True
-    temp = tempfile.mkdtemp(prefix=".shark-telegram-", dir=pasta_de(opcoes))
+    temp = tempfile.mkdtemp(prefix=".woni-telegram-", dir=pasta_de(opcoes))
     base_id = chat_id if chat_id else canal
     primeiro_erro = None
     try:
@@ -1216,7 +1225,7 @@ def avisar_fim(tarefa):
 
 # ---------------------------------------------------------------- atualização do próprio programa
 
-REPO_APP = "Harleypop/shark-downloader"
+REPO_APP = "Harleypop/woni"
 _VERIFICACAO_APP = {}
 
 
@@ -1318,7 +1327,7 @@ def ler_index():
 
 
 class Manipulador(BaseHTTPRequestHandler):
-    server_version = "SharkDownloader"
+    server_version = "Woni"
 
     def log_message(self, *args):
         pass
@@ -1492,7 +1501,7 @@ def ja_esta_aberto():
         import ctypes
         k32 = ctypes.windll.kernel32
         k32.CreateMutexW.restype = ctypes.c_void_p
-        _MUTEX = k32.CreateMutexW(None, False, "Local\\SharkDownloader_UmaCopia")
+        _MUTEX = k32.CreateMutexW(None, False, "Local\\Woni_UmaCopia")
         return bool(_MUTEX) and k32.GetLastError() == 183  # ERROR_ALREADY_EXISTS
     return _avisar_janela_aberta(tentativas=1)
 

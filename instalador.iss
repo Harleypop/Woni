@@ -16,7 +16,7 @@ AppName=Woni
 AppVersion={#Versao}
 AppVerName=Woni {#Versao}
 AppPublisher=Woni
-AppPublisherURL=https://github.com/Harleypop/shark-downloader
+AppPublisherURL=https://github.com/Harleypop/woni
 DefaultDirName={autopf}\Woni
 DefaultGroupName=Woni
 ; o app se chamava Shark Downloader: mesmo AppId (atualiza a instalação antiga), mas na pasta com o nome novo
@@ -35,7 +35,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 ; fecha o Woni aberto (também quando está perto do relógio) antes de trocar os arquivos
-AppMutex=Local\SharkDownloader_UmaCopia
+AppMutex=Local\Woni_UmaCopia,Local\SharkDownloader_UmaCopia
 CloseApplications=yes
 RestartApplications=no
 
@@ -78,7 +78,8 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    Dados := ExpandConstant('{localappdata}\SharkDownloader');
+    Dados := ExpandConstant('{localappdata}\Woni');
+    if not DirExists(Dados) then Dados := ExpandConstant('{localappdata}\SharkDownloader');
     if DirExists(Dados) and not UninstallSilent() then
       if MsgBox('Apagar também o histórico de downloads, os ajustes e o login do Telegram?',
                 mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
