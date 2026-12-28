@@ -298,7 +298,29 @@
   @media (max-width: 1240px) { .ferr span { display: none; } .ferr { padding: 0 8px; } }
   @media (max-width: 1080px) { th.c-add, td.c-add { display: none; } th.c-st { width: 170px; } }
   @media (max-width: 900px) { th.c-vel, td.c-vel { display: none; } }
-  .segmentado.idiomas { display: flex; flex-wrap: wrap; }
+
+  /* idioma: barra que abre a lista */
+  .escolha-idioma { position: relative; }
+  .seletor { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); color: var(--texto); text-align: left; cursor: pointer; }
+  .seletor:hover { border-color: color-mix(in srgb, var(--destaque) 45%, var(--borda)); }
+  .seletor[aria-expanded="true"] { border-color: var(--destaque); box-shadow: 0 0 0 3px var(--destaque-suave); }
+  .seletor svg { width: 18px; height: 18px; flex: none; }
+  .seletor .globo { color: var(--destaque); }
+  .seletor .seta { color: var(--fraco); transition: transform .15s; }
+  .seletor[aria-expanded="true"] .seta { transform: rotate(180deg); }
+  .seletor-txt { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: baseline; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+  #idioma-modo + #idioma-nativo { color: var(--fraco); font-weight: 400; }
+  #idioma-modo + #idioma-nativo::before { content: "· "; }
+  #idioma-modo[hidden] + #idioma-nativo { color: inherit; font-weight: inherit; }
+  #idioma-modo[hidden] + #idioma-nativo::before { content: none; }
+  .menu-idiomas { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; display: flex; flex-direction: column; padding: 6px; background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.08); max-height: 340px; overflow-y: auto; }
+  .menu-idiomas[hidden] { display: none; }
+  .menu-idiomas button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 12px; border: 0; border-radius: 9px; background: none; color: var(--texto); text-align: left; cursor: pointer; font-size: inherit; }
+  .menu-idiomas button:hover { background: var(--hover); }
+  .menu-idiomas button[aria-pressed="true"] { color: var(--destaque); font-weight: 600; background: var(--destaque-suave); }
+  .menu-idiomas button[data-valor="auto"] { border-bottom: 1px solid var(--borda); border-radius: 9px 9px 0 0; margin-bottom: 4px; }
+  .menu-idiomas .marca { width: 18px; height: 18px; flex: none; visibility: hidden; }
+  .menu-idiomas button[aria-pressed="true"] .marca { visibility: visible; }
 </style>
 </head>
 <body>
@@ -489,9 +511,10 @@
       <div class="grupo" data-grupo="aparencia">
         <div>
           <span class="rotulo">Idioma</span>
-          <div class="segmentado idiomas" data-chave="idioma">
-            <button type="button" data-valor="auto">Igual ao sistema</button><button type="button" data-valor="pt" data-sem-traducao>Português</button><button type="button" data-valor="en" data-sem-traducao>English</button><button type="button" data-valor="es" data-sem-traducao>Español</button><button type="button" data-valor="fr" data-sem-traducao>Français</button><button type="button" data-valor="de" data-sem-traducao>Deutsch</button><button type="button" data-valor="it" data-sem-traducao>Italiano</button>
-          </div>
+          <div class="escolha-idioma" id="escolha-idioma">
+  <button type="button" class="seletor" id="b-idioma" aria-haspopup="listbox" aria-expanded="false"><svg class="globo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="seletor-txt"><span id="idioma-modo">Igual ao sistema</span><span id="idioma-nativo" data-sem-traducao>Português</span></span><svg class="seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="menu-idiomas" id="menu-idiomas" data-chave="idioma" role="listbox" hidden><button type="button" role="option" data-valor="auto"><span>Igual ao sistema</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="pt" data-sem-traducao><span>Português</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="en" data-sem-traducao><span>English</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="es" data-sem-traducao><span>Español</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="fr" data-sem-traducao><span>Français</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="de" data-sem-traducao><span>Deutsch</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button><button type="button" role="option" data-valor="it" data-sem-traducao><span>Italiano</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></button></div>
+</div>
         </div>
         <div>
           <span class="rotulo">Cor do tema</span>
@@ -794,9 +817,34 @@ function aplicarIdioma() {
   idiomaPintado = ajustes.idioma;
   WoniIdioma.aplicar(ajustes.idioma);
 }
+// ---------- idioma: barra que abre a lista
+function pintarIdioma() {
+  const auto = !ajustes.idioma || ajustes.idioma === "auto";
+  const cod = window.WoniIdioma ? WoniIdioma.atual() : "pt";
+  $("#idioma-modo").hidden = !auto;
+  $("#idioma-nativo").textContent = window.WoniIdioma ? WoniIdioma.nomes[cod] : "Português";
+}
+function menuIdioma(abrir) {
+  $("#menu-idiomas").hidden = !abrir;
+  $("#b-idioma").setAttribute("aria-expanded", String(abrir));
+  if (abrir) ($("#menu-idiomas [aria-pressed=true]") || $("#menu-idiomas button")).focus();
+}
+$("#b-idioma").addEventListener("click", () => menuIdioma($("#menu-idiomas").hidden));
+$("#menu-idiomas").addEventListener("click", e => { if (e.target.closest("button[data-valor]")) { menuIdioma(false); $("#b-idioma").focus(); } });
+document.addEventListener("click", e => { if (!$("#menu-idiomas").hidden && !e.target.closest("#escolha-idioma")) menuIdioma(false); });
+document.addEventListener("keydown", e => {
+  if ($("#menu-idiomas").hidden) return;
+  if (e.key === "Escape") { e.stopPropagation(); menuIdioma(false); $("#b-idioma").focus(); return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const bs = [...$$("#menu-idiomas button")], i = bs.indexOf(document.activeElement);
+    bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus();
+  }
+}, true);
 function pintar() {
   aplicarTema();
   aplicarIdioma();
+  pintarIdioma();
   $$("[data-chave]").forEach(g => {
     const atual = String(ajustes[g.dataset.chave]);
     g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.valor === atual)));
