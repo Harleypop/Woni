@@ -54,6 +54,9 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - Temas de cores: Oceano (padrão), Turquesa, Esmeralda, Pôr do sol, Rosa, Uva, Âmbar e Grafite.
 - Aparência clara, escura, preta (fundo preto puro, bom para OLED) ou igual ao Windows.
 - Troque pelo botão "Tema" no canto de baixo da barra lateral, ou em Ajustes > Aparência. A escolha fica salva.
+- Modo GIF em "Adicionar link": transforma o vídeo de qualquer site em GIF (até 480 px, 15 quadros por segundo).
+  Dá para escolher o trecho; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.
+  Antes, a conversão em GIF só acontecia com os GIFs animados do X.
 - Instalador para Windows: cada release agora tem o `Shark-Downloader-Setup.exe`. Ele instala sem pedir administrador
   (em `%LOCALAPPDATA%\Programs\Shark Downloader`), cria atalho no Menu Iniciar (e na área de trabalho, se quiser)
   e aparece em "Aplicativos instalados" para desinstalar. O `.zip` portátil continua existindo, e é por ele que o

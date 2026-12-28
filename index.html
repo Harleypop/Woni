@@ -444,7 +444,9 @@
           <button type="button" data-valor="auto">Auto (vídeo + áudio)</button>
           <button type="button" data-valor="audio">Áudio (só o som)</button>
           <button type="button" data-valor="mudo">Mudo (vídeo sem som)</button>
+          <button type="button" data-valor="gif">GIF (animado)</button>
         </div>
+        <div class="dica" id="dica-gif" hidden>Transforma o vídeo em GIF (até 480 px, 15 quadros por segundo). Escolha um trecho abaixo; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.</div>
       </div>
       <div id="linha-legendas">
         <span class="rotulo">Legendas</span>
@@ -592,10 +594,11 @@
           </div>
         </div>
         <div>
-          <span class="rotulo">GIFs do Twitter/X</span>
+          <span class="rotulo">GIFs do Twitter/X (no modo Auto)</span>
           <div class="segmentado" data-chave="gif">
             <button data-valor="true">converter em .gif</button><button data-valor="false">manter vídeo</button>
           </div>
+          <div class="dica">Só para os GIFs animados do X. Para transformar qualquer vídeo em GIF, escolha o modo GIF em "Adicionar link".</div>
         </div>
         <div>
           <span class="rotulo">Playlist</span>
@@ -759,6 +762,7 @@ const NOMES_Q = { max: "máx", "8k": "8K", "4k": "4K" };
 function resumo() {
   if (ajustes.modo === "audio")
     return `Áudio: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
+  if (ajustes.modo === "gif") return "GIF: até 480 px, 15 quadros por segundo.";
   const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
   return `Vídeo: ${q}, ${ajustes.codec}, formato ${ajustes.formato}.`;
 }
@@ -783,8 +787,9 @@ function pintar() {
   });
   $("#pasta").value = ajustes.pasta || info.pastaPadrao || "";
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
-  $("#resumo-ajustes").textContent = resumo() + " Mude em Ajustes.";
-  $("#linha-legendas").hidden = ajustes.modo === "audio";
+  $("#resumo-ajustes").textContent = resumo() + (ajustes.modo === "gif" ? "" : " Mude em Ajustes.");
+  $("#linha-legendas").hidden = ajustes.modo === "audio" || ajustes.modo === "gif";
+  $("#dica-gif").hidden = ajustes.modo !== "gif";
   $("#grupo-bandeja").hidden = !info.bandeja;
   pintarQualidades();
 }
@@ -906,7 +911,7 @@ function extrasDoDownload(url) {
   const extras = {};
   if (escolhido && formatosUrl === url) {
     if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
-    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if ((ajustes.modo === "mudo" || ajustes.modo === "gif") && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
     else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
   }
   const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
@@ -1035,7 +1040,7 @@ function atras(ts) {
   return new Date(ts * 1000).toLocaleDateString("pt-BR");
 }
 function site(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } }
-const NOMES_MODO = { auto: "auto", audio: "áudio", mudo: "mudo" };
+const NOMES_MODO = { auto: "auto", audio: "áudio", mudo: "mudo", gif: "gif" };
 const ICONES = { video: "#i-video", audio: "#i-audio", mudo: "#i-mudo", gif: "#i-gif", foto: "#i-foto" };
 
 // ---------- tabela
