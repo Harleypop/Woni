@@ -1,4 +1,4 @@
-name: Gerar Woni Downloader.exe
+name: Gerar Woni.exe
 
 on:
   push:
@@ -26,14 +26,14 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --upgrade -r requirements.txt
 
-      - name: Gerar Woni Downloader.exe
+      - name: Gerar Woni.exe
         shell: pwsh
         run: |
           $raiz = (Get-Location).Path
           # Número do build: o programa usa para saber se há versão nova no GitHub.
           "BUILD = ${{ github.run_number }}" | Out-File -Encoding ascii build_info.py
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
-            --name "Woni Downloader" `
+            --name "Woni" `
             --icon "$raiz\icone.ico" `
             --add-data "$raiz\index.html;." `
             --add-data "$raiz\icone.ico;." `
@@ -59,14 +59,14 @@ jobs:
       - name: Montar a pasta
         shell: pwsh
         run: |
-          $pacote = "dist\Woni Downloader"
+          $pacote = "dist\Woni"
           New-Item -ItemType Directory -Force $pacote | Out-Null
-          Copy-Item "build\exe\Woni Downloader.exe" $pacote
+          Copy-Item "build\exe\Woni.exe" $pacote
           Get-ChildItem baixados\ffmpeg -Recurse -Include ffmpeg.exe, ffprobe.exe | Copy-Item -Destination $pacote
           Copy-Item baixados\deno\deno.exe $pacote
           Get-ChildItem $pacote
 
-      - name: Gerar o instalador (Woni-Downloader-Setup.exe)
+      - name: Gerar o instalador (Woni-Setup.exe)
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -74,9 +74,9 @@ jobs:
             choco install innosetup -y --no-progress | Out-Null
           }
           $versao = (Select-String -Path baixador.py -Pattern '^APP_VERSAO = "(.+)"').Matches[0].Groups[1].Value
-          & $iscc /Q "/DVersao=$versao.${{ github.run_number }}" "/DPasta=dist\Woni Downloader" instalador.iss
+          & $iscc /Q "/DVersao=$versao.${{ github.run_number }}" "/DPasta=dist\Woni" instalador.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Item dist\Woni-Downloader-Setup.exe
+          Get-Item dist\Woni-Setup.exe
 
       # O release abaixo é o que vale. O artifact é só um extra e não pode derrubar o build
       # quando a cota de armazenamento do GitHub Actions enche.
@@ -84,10 +84,10 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: Woni Downloader
+          name: Woni
           path: |
-            dist/Woni Downloader/
-            dist/Woni-Downloader-Setup.exe
+            dist/Woni/
+            dist/Woni-Setup.exe
           retention-days: 7
 
       # Só a main publica release. Rodar à mão em outro branch serve para testar o build.
@@ -99,7 +99,7 @@ jobs:
         run: |
           $versao = (Select-String -Path baixador.py -Pattern '^APP_VERSAO = "(.+)"').Matches[0].Groups[1].Value
           $tag = "v$versao.${{ github.run_number }}"
-          Compress-Archive -Path "dist\Woni Downloader" -DestinationPath "Woni-Downloader.zip" -Force
+          Compress-Archive -Path "dist\Woni" -DestinationPath "Woni.zip" -Force
           $msg = git log -1 --pretty=%s
           # o programa se atualiza sozinho pelo .zip; o Setup.exe é para quem instala pela primeira vez
-          gh release create $tag "Woni-Downloader.zip" "dist\Woni-Downloader-Setup.exe" --title "Woni Downloader $tag" --notes "$msg" --latest
+          gh release create $tag "Woni.zip" "dist\Woni-Setup.exe" --title "Woni $tag" --notes "$msg" --latest

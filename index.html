@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Woni Downloader</title>
+<title>Woni</title>
 <script>
   // aplica o tema salvo antes do primeiro desenho, para a tela não piscar com a cor errada
   (function () {
@@ -331,7 +331,7 @@
 <aside>
   <div class="marca">
     <span class="logo"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M58 70 L92 170 L128 104 L164 170 L198 70" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="196" width="116" height="20" rx="10" fill="currentColor" opacity=".9"/></svg></span>
-    <div>Woni Downloader<small>vídeos, músicas e fotos</small></div>
+    <div>Woni<small>vídeos, músicas e fotos</small></div>
   </div>
   <div class="titulo-sec">Biblioteca</div>
   <button class="cat" data-filtro="todos" aria-current="true"><svg><use href="#i-todos"/></svg>Todos<span class="n"></span></button>
@@ -658,7 +658,7 @@
         </div>
         <div class="info-ytdlp">
           <div class="linha" style="align-items:center">
-            <div class="dica" id="versao-app" style="margin:0;flex:1">Woni Downloader …</div>
+            <div class="dica" id="versao-app" style="margin:0;flex:1">Woni …</div>
             <button class="botao" type="button" id="procurar-app">Procurar atualização</button>
           </div>
           <div class="dica" id="versao" style="margin:0">yt-dlp …</div>
@@ -1179,7 +1179,7 @@ api("/api/info").then(i => {
   info = i;
   $("#versao").textContent = `yt-dlp ${i.ytdlp} (${i.origem})`;
   $("#rodape-versao").textContent = `v${i.versao} · yt-dlp ${i.ytdlp}`;
-  $("#versao-app").textContent = `Woni Downloader ${i.versao}`;
+  $("#versao-app").textContent = `Woni ${i.versao}`;
   enviarPreferencias();
   setTimeout(verificarApp, 2500);
   $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;

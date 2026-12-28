@@ -91,7 +91,7 @@ class ContaTelegram:
             if not cfg:
                 raise ErroConta("Entre na sua conta do Telegram em Ajustes > Telegram.")
             self._cliente = TelegramClient(self.arq_sessao, cfg[0], cfg[1],
-                                           device_model="Woni Downloader", app_version="1.3")
+                                           device_model="Woni", app_version="1.3")
         if not self._cliente.is_connected():
             await self._cliente.connect()
         return self._cliente
