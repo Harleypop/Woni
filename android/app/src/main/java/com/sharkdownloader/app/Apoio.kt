@@ -12,7 +12,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Roda o ffmpeg que vem com o youtubedl-android (usado nos modos mudo e GIF). */
+/** Roda o ffmpeg que vem com o youtubedl-android (usado no modo mudo). */
 object Ffmpeg {
     private var binario: File? = null
     private var bibliotecas: String? = null
@@ -30,6 +30,14 @@ object Ffmpeg {
             .distinct()
             .forEach { pastas.add(0, it) }
         bibliotecas = pastas.joinToString(":")
+    }
+
+    /** Abre o ffmpeg e devolve o processo (a aba Cortar lê o andamento e pode parar no meio). */
+    fun iniciar(context: Context, argumentos: List<String>): Process {
+        localizar(context)
+        return ProcessBuilder(listOf(binario!!.absolutePath) + argumentos)
+            .apply { environment()["LD_LIBRARY_PATH"] = bibliotecas!! }
+            .start()
     }
 
     fun rodar(context: Context, argumentos: List<String>) {

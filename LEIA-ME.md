@@ -48,6 +48,17 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 2.0 (Android 1.8)
+
+Saíram, no PC e no celular, os recursos que não funcionaram bem nos testes:
+
+- **Telegram**: o download de posts e canais e o login da conta (Ajustes > Telegram). A biblioteca Telethon saiu do programa.
+  O arquivo de sessão antigo (`%LOCALAPPDATA%\Woni\telegram.session`) não é mais usado e pode ser apagado.
+- **Modo GIF**: os modos voltam a ser três (Auto, Áudio e Mudo). Um GIF antigo do histórico, em "Tentar de novo", baixa como vídeo normal.
+- **Cortar um trecho** em "Adicionar link".
+- **Legendas**: a escolha em "Adicionar link" e os ajustes de idioma e automáticas em Ajustes > Vídeo.
+- A categoria **GIF** e a **Foto** (que só servia para as fotos do Telegram) saíram da barra lateral.
+
 ## Novidades da versão 1.9 (Android 1.7)
 
 - **GIF só quando você escolhe**: os modos de download agora são quatro cartões com ícone (Auto, Áudio, Mudo e GIF),
@@ -155,7 +166,5 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 | mudo | `bv*/b` e depois `ffmpeg -c copy -an`; o arquivo leva " (mudo)" no nome |
 
 `format_sort`: `res:<altura>` (exceto em "máx") + `vcodec:h264|av01|vp9`, e `acodec:aac` com h264. webm + h264 vira vp9.
-
-GIF: só no modo GIF. Qualquer vídeo vira `.gif` (palettegen/paletteuse, 15 fps, largura máx. 480; sem trecho, só os primeiros 30 s).
 
 Nome do arquivo: `%(title).150B [%(id)s].%(ext)s`, com `windowsfilenames`.
