@@ -32,9 +32,7 @@ class Tarefa(val url: String, val modo: String, val ajustes: JSONObject) {
     var uris = mutableListOf<String>()     // content:// de cada arquivo salvo
     var criado = System.currentTimeMillis() / 1000.0
     var miniatura: String? = null
-    var tituloFixo = false // canal inteiro do Telegram: o título não vira o de cada post
     @Volatile var parar = false
-    val trecho get() = ajustes.optJSONObject("corte")?.let { it.optString("inicio").isNotEmpty() || it.optString("fim").isNotEmpty() } == true
 
     val ativo get() = estado == "fila" || estado == "baixando" || estado == "processando"
 
@@ -44,7 +42,7 @@ class Tarefa(val url: String, val modo: String, val ajustes: JSONObject) {
         put("porcentagem", porcentagem.toDouble()); put("velocidade", velocidade); put("eta", eta)
         put("tamanho", tamanho); put("tamanhoTexto", tamanhoTexto); put("parte", parte)
         put("erro", erro); put("detalhe", detalhe); put("arquivos", JSONArray(arquivos)); put("criado", criado)
-        put("miniatura", miniatura); put("trecho", trecho)
+        put("miniatura", miniatura)
         if (completo) { put("ajustes", ajustes); put("uris", JSONArray(uris)) }
     }
 

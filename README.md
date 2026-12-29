@@ -4,7 +4,7 @@
 
 # Woni
 
-**Baixe vídeos, músicas e fotos de centenas de sites em um app limpo e rápido, sem anúncios. Para Windows e Android.**
+**Baixe vídeos e músicas de centenas de sites em um app limpo e rápido, sem anúncios. Para Windows e Android.**
 
 [![Release](https://img.shields.io/github/v/release/Harleypop/woni?label=Windows&color=1f6feb)](https://github.com/Harleypop/woni/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-34a853)](https://github.com/Harleypop/woni/releases)
@@ -23,30 +23,27 @@
 
 Os sites de download costumam vir cheios de anúncios e pop-ups, e as ferramentas de linha de comando assustam quem só quer salvar um vídeo. O Woni junta as duas coisas: por baixo usa o [yt-dlp](https://github.com/yt-dlp/yt-dlp), o mesmo motor usado pelos melhores downloaders de código aberto, e por cima tem uma interface que qualquer pessoa entende na primeira vez que abre.
 
-Você cola um link, escolhe se quer o vídeo, só o áudio ou um GIF, e o arquivo vai para a sua pasta. Fica tudo no seu computador: sem conta, sem servidor no meio, sem rastreamento.
+Você cola um link, escolhe se quer o vídeo, só o áudio ou o vídeo sem som, e o arquivo vai para a sua pasta. Fica tudo no seu computador: sem conta, sem servidor no meio, sem rastreamento.
 
 ## Recursos
 
 ### Baixar
 
 - **YouTube, Instagram, TikTok, X, Facebook, Pinterest, Reddit, Vimeo, Twitch** e [mais de mil sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
-- **Telegram de verdade**: posts, álbuns e canais inteiros. Com login na sua conta, também canais e grupos privados, na qualidade original.
-- **Quatro modos**: vídeo com áudio, só o áudio (MP3, M4A, Opus…), vídeo sem som, ou **GIF animado** de qualquer vídeo.
+- **Três modos**: vídeo com áudio, só o áudio (MP3, M4A, Opus…) ou vídeo sem som.
 - **Escolha a qualidade de cada link**, do 144p ao 8K, vendo antes o tamanho de cada opção.
-- **Corte um trecho** (por exemplo de 1:20 até 2:45) sem baixar o vídeo inteiro.
-- **Legendas** em arquivo `.srt` separado ou embutidas no vídeo.
 - **Playlists e perfis** inteiros, com limite de quantos itens baixar.
 - **Músicas com capa, título e artista** já preenchidos.
 
 ### Organizar
 
 - Lista com miniatura, progresso, velocidade e tempo restante de cada download.
-- Filtros por tipo (vídeo, áudio, GIF, foto) e por status (em andamento, concluídos, com erro).
+- Filtros por tipo (vídeo, áudio, mudo) e por status (em andamento, concluídos, com erro).
 - Vários downloads ao mesmo tempo, com limite de velocidade se você quiser.
 - Histórico salvo entre uma sessão e outra, e **Tentar de novo** quando algo falha.
 - Erros explicados em linguagem simples, e não só a mensagem técnica.
 
-<img src="arte/prints/adicionar-link.png" alt="Janela de adicionar link, com modo, legendas e trecho" width="100%">
+<img src="arte/prints/adicionar-link.png" alt="Janela de adicionar link, com a qualidade e o modo" width="100%">
 
 ### Do seu jeito
 
@@ -61,7 +58,7 @@ Você cola um link, escolhe se quer o vídeo, só o áudio ou um GIF, e o arquiv
 
 ## No celular
 
-A versão para Android traz o essencial do Woni numa interface pensada para o toque: vídeo, áudio ou vídeo sem som, escolha de qualidade, legendas, trecho, posts e canais públicos do Telegram, e os mesmos temas e idiomas. No YouTube, no Instagram ou em qualquer outro app, toque em **Compartilhar** e escolha o Woni para começar o download na hora.
+A versão para Android traz o essencial do Woni numa interface pensada para o toque: vídeo, áudio ou vídeo sem som, escolha de qualidade e os mesmos temas e idiomas. No YouTube, no Instagram ou em qualquer outro app, toque em **Compartilhar** e escolha o Woni para começar o download na hora.
 
 <img src="arte/prints/celular.png" alt="Woni no Android em três temas e na tela de ajustes" width="100%">
 
@@ -97,7 +94,7 @@ Os sites mudam o tempo todo, e um downloader parado no tempo deixa de funcionar.
 Sim. Não tem anúncios, assinatura nem limite de downloads.
 
 **Precisa criar conta?**
-Não. O login do Telegram é opcional e serve só para baixar de canais privados. A sessão fica salva apenas no seu computador.
+Não. É só abrir e colar o link.
 
 **Um vídeo deu erro. E agora?**
 Primeiro, clique em **Tentar de novo**. Se o erro continuar, vá em Ajustes e atualize o yt-dlp: quase sempre o site mudou e a versão nova já resolve. Vídeos privados ou com restrição de idade podem exigir os cookies do navegador, que você ativa em Ajustes.
@@ -120,6 +117,5 @@ Como gerar o .exe, rodar sem empacotar, a arquitetura e o histórico de versões
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp): o motor de download
 - [FFmpeg](https://ffmpeg.org): conversão e junção de áudio e vídeo
 - [pywebview](https://github.com/r0x0r/pywebview): a janela do app no Windows
-- [Telethon](https://github.com/LonamiWebs/Telethon): integração com o Telegram
 - [youtubedl-android](https://github.com/yausername/youtubedl-android): o yt-dlp no Android
 - [Deno](https://deno.com): runtime de JavaScript exigido pelo YouTube

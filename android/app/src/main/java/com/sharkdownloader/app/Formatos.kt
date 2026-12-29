@@ -31,7 +31,6 @@ object Formatos {
     }
 
     fun listar(url: String, aj: JSONObject): JSONObject {
-        if (Telegram.eh(url)) return JSONObject().put("telegram", true)
         Motor.esperar()
         val req = YoutubeDLRequest(url)
         req.addOption("-J")

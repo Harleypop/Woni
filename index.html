@@ -257,8 +257,6 @@
   .qualidades button:hover { border-color: var(--destaque); }
   .qualidades button small { display: block; color: var(--fraco); font-size: 11px; }
   .qualidades button[aria-pressed="true"] { border-color: var(--destaque); background: var(--selecao); box-shadow: 0 0 0 1px var(--destaque) inset; }
-  .tempo { width: 92px; flex: none; }
-  .tempos { display: flex; align-items: center; gap: 8px; color: var(--suave); }
 
   /* ---------- seletor de temas */
   .temas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -321,8 +319,8 @@
   .menu-idiomas button[data-valor="auto"] { border-bottom: 1px solid var(--borda); border-radius: 9px 9px 0 0; margin-bottom: 4px; }
   .menu-idiomas .marca { width: 18px; height: 18px; flex: none; visibility: hidden; }
   .menu-idiomas button[aria-pressed="true"] .marca { visibility: visible; }
-  /* modos de download: quatro cartões iguais com ícone, para o GIF ficar à vista */
-  .modos-baixar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  /* modos de download: três cartões iguais com ícone */
+  .modos-baixar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .modos-baixar button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); color: var(--texto); text-align: left; cursor: pointer; }
   .modos-baixar button:hover { border-color: color-mix(in srgb, var(--destaque) 45%, var(--borda)); }
   .modos-baixar button[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque-suave); box-shadow: 0 0 0 1px var(--destaque) inset; }
@@ -363,15 +361,13 @@
 <aside>
   <div class="marca">
     <span class="logo"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M58 70 L92 170 L128 104 L164 170 L198 70" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="196" width="116" height="20" rx="10" fill="currentColor" opacity=".9"/></svg></span>
-    <div>Woni<small>vídeos, músicas e fotos</small></div>
+    <div>Woni<small>vídeos e músicas</small></div>
   </div>
   <div class="titulo-sec">Biblioteca</div>
   <button class="cat" data-filtro="todos" aria-current="true"><svg><use href="#i-todos"/></svg>Todos<span class="n"></span></button>
   <button class="cat sub" data-filtro="video"><svg><use href="#i-video"/></svg>Vídeo<span class="n"></span></button>
   <button class="cat sub" data-filtro="audio"><svg><use href="#i-audio"/></svg>Áudio<span class="n"></span></button>
   <button class="cat sub" data-filtro="mudo"><svg><use href="#i-mudo"/></svg>Mudo<span class="n"></span></button>
-  <button class="cat sub" data-filtro="gif"><svg><use href="#i-gif"/></svg>GIF<span class="n"></span></button>
-  <button class="cat sub" data-filtro="foto"><svg><use href="#i-foto"/></svg>Foto<span class="n"></span></button>
   <div class="titulo-sec">Status</div>
   <button class="cat" data-filtro="andamento"><svg><use href="#i-andamento"/></svg>Em andamento<span class="n"></span></button>
   <button class="cat" data-filtro="concluidos"><svg><use href="#i-ok"/></svg>Concluídos<span class="n"></span></button>
@@ -457,7 +453,7 @@
           <input class="campo" id="url" type="text" placeholder="cole o link aqui" autocomplete="off" spellcheck="false">
           <button class="botao" type="button" id="colar">Colar</button>
         </div>
-        <div class="dica">YouTube, Instagram, TikTok, X, Telegram (posts, álbuns e canais inteiros), Pinterest e muitos outros sites.</div>
+        <div class="dica">YouTube, Instagram, TikTok, X, Pinterest e muitos outros sites.</div>
       </div>
       <div>
         <div class="linha" style="align-items:center">
@@ -476,25 +472,7 @@
           <button type="button" data-valor="auto"><svg><use href="#i-video"/></svg><b>Auto</b><small>vídeo + áudio</small></button>
           <button type="button" data-valor="audio"><svg><use href="#i-audio"/></svg><b>Áudio</b><small>só o som</small></button>
           <button type="button" data-valor="mudo"><svg><use href="#i-mudo"/></svg><b>Mudo</b><small>vídeo sem som</small></button>
-          <button type="button" data-valor="gif"><svg><use href="#i-gif"/></svg><b>GIF</b><small>animado</small></button>
         </div>
-        <div class="dica" id="dica-gif" hidden>Transforma o vídeo em GIF (até 480 px, 15 quadros por segundo). Escolha um trecho abaixo; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.</div>
-      </div>
-      <div id="linha-legendas">
-        <span class="rotulo">Legendas</span>
-        <div class="segmentado" data-chave="legendas">
-          <button type="button" data-valor="nao">sem legenda</button>
-          <button type="button" data-valor="arquivo">arquivo .srt separado</button>
-          <button type="button" data-valor="embutir">embutir no vídeo</button>
-        </div>
-      </div>
-      <div>
-        <span class="rotulo">Cortar um trecho (opcional)</span>
-        <div class="tempos">
-          de <input class="campo tempo" id="corte-inicio" type="text" placeholder="0:00" autocomplete="off" spellcheck="false">
-          até <input class="campo tempo" id="corte-fim" type="text" placeholder="fim" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="dica">Em minutos:segundos, por exemplo 1:20 até 2:45. Deixe vazio para baixar tudo.</div>
       </div>
       <div class="dica" id="resumo-ajustes"></div>
     </div>
@@ -514,7 +492,6 @@
       <button type="button" data-aba="video" aria-selected="false">Vídeo</button>
       <button type="button" data-aba="audio">Áudio</button>
       <button type="button" data-aba="outros">Outros</button>
-      <button type="button" data-aba="telegram">Telegram</button>
     </div>
     <div class="corpo" style="padding-top:16px">
       <div class="grupo" data-grupo="aparencia">
@@ -575,27 +552,6 @@
             <button data-valor="webm">webm</button><button data-valor="mkv">mkv</button>
           </div>
           <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
-        </div>
-        <div>
-          <span class="rotulo">Legendas (padrão)</span>
-          <div class="segmentado" data-chave="legendas">
-            <button data-valor="nao">sem legenda</button><button data-valor="arquivo">arquivo .srt</button><button data-valor="embutir">embutir no vídeo</button>
-          </div>
-          <div class="dica">Dá para trocar em cada download, na janela "Adicionar link".</div>
-        </div>
-        <div>
-          <span class="rotulo">Idioma da legenda</span>
-          <div class="segmentado" data-chave="legendasIdioma">
-            <button data-valor="pt">português</button><button data-valor="en">inglês</button><button data-valor="es">espanhol</button>
-            <button data-valor="pt+en">português e inglês</button><button data-valor="todos">todos</button>
-          </div>
-        </div>
-        <div>
-          <span class="rotulo">Legendas automáticas</span>
-          <div class="segmentado" data-chave="legendasAuto">
-            <button data-valor="true">usar se não houver outra</button><button data-valor="false">só legendas feitas por pessoas</button>
-          </div>
-          <div class="dica">As automáticas são geradas pelo site (no YouTube, quase todo vídeo tem).</div>
         </div>
       </div>
 
@@ -703,48 +659,6 @@
         </div>
       </div>
 
-      <div class="grupo" data-grupo="telegram" hidden>
-        <div id="tg-conectado" hidden>
-          <span class="rotulo">Conta do Telegram</span>
-          <div class="linha" style="align-items:center">
-            <div style="flex:1" id="tg-nome"></div>
-            <button class="botao" type="button" id="tg-sair">Sair</button>
-          </div>
-          <div class="dica">Links de canais e grupos privados (t.me/c/...) e de canais públicos baixam pela sua conta, em qualidade original.</div>
-        </div>
-        <div id="tg-login">
-          <div class="dica" style="margin:0 0 4px">Sem login, o Woni só baixa de canais públicos. Para canais e grupos privados (links t.me/c/...), entre com a sua conta. A sessão fica salva só neste PC.</div>
-          <span class="rotulo">api_id e api_hash</span>
-          <div class="linha">
-            <input class="campo" id="tg-api-id" type="text" placeholder="api_id" spellcheck="false" autocomplete="off" style="flex:0 0 110px">
-            <input class="campo" id="tg-api-hash" type="password" placeholder="api_hash" spellcheck="false" autocomplete="off">
-          </div>
-          <div class="dica">Crie em my.telegram.org &gt; API development tools (é grátis).</div>
-          <span class="rotulo" style="margin-top:10px">Telefone</span>
-          <div class="linha">
-            <input class="campo" id="tg-telefone" type="text" placeholder="+55 11 91234-5678" spellcheck="false" autocomplete="off">
-            <button class="botao" type="button" id="tg-enviar">Enviar código</button>
-          </div>
-          <div id="tg-etapa-codigo" hidden>
-            <span class="rotulo" style="margin-top:10px">Código que chegou no Telegram</span>
-            <div class="linha">
-              <input class="campo" id="tg-codigo" type="text" inputmode="numeric" spellcheck="false" autocomplete="off">
-              <input class="campo" id="tg-senha" type="password" placeholder="senha das duas etapas" autocomplete="off" hidden>
-              <button class="botao primario" type="button" id="tg-entrar">Entrar</button>
-            </div>
-            <div class="dica" id="tg-dica-senha" hidden>Sua conta tem verificação em duas etapas: digite também a senha.</div>
-          </div>
-        </div>
-        <div class="dica aviso-txt" id="tg-erro" style="margin:0" hidden></div>
-        <div>
-          <span class="rotulo">Ao colar o link de um canal inteiro (t.me/nome_do_canal)</span>
-          <div class="segmentado" data-chave="telegramQuantos">
-            <button data-valor="10">últimos 10 posts</button><button data-valor="20">20</button><button data-valor="50">50</button>
-            <button data-valor="100">100</button><button data-valor="200">200</button>
-          </div>
-          <div class="dica">Baixa as fotos e os vídeos dos posts mais recentes.</div>
-        </div>
-      </div>
     </div>
     <div class="acoes"><button class="botao primario" type="button" data-fechar>Pronto</button></div>
   </div>
@@ -758,8 +672,7 @@ const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
   audioFormato: "mp3", bitrate: "320", pasta: "", playlist: false, cookies: "",
   simultaneos: 3, detectar: true,
-  legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
-  limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true, bandeja: true,
+  capaAudio: true, limite: "0", playlistMax: "0", notificar: true, bandeja: true,
   tema: "oceano", aparencia: "sistema", idioma: "auto"
 };
 const CHAVE = "woni:ajustes";
@@ -773,8 +686,12 @@ let filtro = "todos";
 const selecionados = new Set();
 
 function carregar() {
-  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || "{}")); }
-  catch { return Object.assign({}, PADRAO); }
+  let salvos = {};
+  try { salvos = JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || "{}") || {}; } catch {}
+  // GIF, legendas e Telegram saíram do app: o que ficou salvo deles é descartado.
+  for (const k of ["legendas", "legendasIdioma", "legendasAuto", "telegramQuantos"]) delete salvos[k];
+  if (salvos.modo === "gif") delete salvos.modo;
+  return Object.assign({}, PADRAO, salvos);
 }
 function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(ajustes)); } catch {} }
 function toast(msg, ms = 2600) {
@@ -796,7 +713,6 @@ const NOMES_Q = { max: "máx", "8k": "8K", "4k": "4K" };
 function resumo() {
   if (ajustes.modo === "audio")
     return `Áudio: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
-  if (ajustes.modo === "gif") return "GIF: até 480 px, 15 quadros por segundo.";
   const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
   return `Vídeo: ${q}, ${ajustes.codec}, formato ${ajustes.formato}.`;
 }
@@ -853,9 +769,7 @@ function pintar() {
   });
   $("#pasta").value = ajustes.pasta || info.pastaPadrao || "";
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
-  $("#resumo-ajustes").textContent = resumo() + (ajustes.modo === "gif" ? "" : " Mude em Ajustes.");
-  $("#linha-legendas").hidden = ajustes.modo === "audio" || ajustes.modo === "gif";
-  $("#dica-gif").hidden = ajustes.modo !== "gif";
+  $("#resumo-ajustes").textContent = resumo() + " Mude em Ajustes.";
   $("#grupo-bandeja").hidden = !info.bandeja;
   pintarQualidades();
 }
@@ -920,7 +834,7 @@ document.addEventListener("paste", e => {
 
 // ---------- ações
 $("#b-adicionar").onclick = () => abrirAdicionar();
-$("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); telegramStatus(); };
+$("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); };
 $("#b-tema").onclick = () => { mostrarAba("aparencia"); $("#b-ajustes").onclick(); };
 // ---------- qualidades do link (só para o download da janela aberta)
 let formatos = null, formatosUrl = "", escolhido = null;
@@ -932,7 +846,6 @@ function pintarQualidades() {
   const caixa = $("#qualidades"); caixa.replaceChildren();
   const dica = $("#qualidade-dica");
   if (!formatos) { dica.textContent = 'Usa a qualidade dos Ajustes. Clique em "Ver qualidades" para escolher com o tamanho de cada uma.'; return; }
-  if (formatos.telegram) { dica.textContent = "No Telegram, o Woni baixa sempre a melhor qualidade disponível."; return; }
   if (formatos.playlist) { dica.textContent = `É uma playlist com ${formatos.playlist} itens: usa a qualidade dos Ajustes em todos.`; return; }
   const lista = formatos.opcoes.filter(o => ajustes.modo === "audio" ? o.tipo === "audio" : true);
   const padrao = el("button", "", "padrão dos Ajustes"); padrao.type = "button";
@@ -977,11 +890,9 @@ function extrasDoDownload(url) {
   const extras = {};
   if (escolhido && formatosUrl === url) {
     if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
-    else if ((ajustes.modo === "mudo" || ajustes.modo === "gif") && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
     else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
   }
-  const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
-  if (inicio || fim) extras.corte = { inicio: inicio || null, fim: fim || null };
   return extras;
 }
 $("#form-adicionar").addEventListener("submit", async e => {
@@ -991,7 +902,7 @@ $("#form-adicionar").addEventListener("submit", async e => {
   try {
     const { modo, ...resto } = ajustes;
     await api("/api/baixar", { url, modo, ajustes: Object.assign(resto, extrasDoDownload(url)) });
-    $("#url").value = ""; $("#corte-inicio").value = ""; $("#corte-fim").value = "";
+    $("#url").value = "";
     limparQualidades(); fechar("#j-adicionar"); atualizarLista();
   } catch (err) { toast(err.message, 4000); }
 });
@@ -1032,36 +943,6 @@ $("#atualizar").onclick = async () => {
   b.disabled = false; b.textContent = "Atualizar yt-dlp";
 };
 
-// ---------- conta do Telegram
-function tgMostrar(st) {
-  $("#tg-conectado").hidden = !st.conectado;
-  $("#tg-login").hidden = !!st.conectado;
-  $("#tg-nome").textContent = st.conectado ? "Conectado como " + (st.nome || "?") : "";
-  $("#tg-erro").hidden = true;
-}
-function tgErro(msg) { const e = $("#tg-erro"); e.textContent = msg; e.hidden = !msg; }
-async function telegramStatus() {
-  try { tgMostrar(await api("/api/telegram")); } catch (err) { tgErro(err.message); }
-}
-async function tgBotao(b, texto, acao) {
-  const antes = b.textContent; b.disabled = true; b.textContent = texto; tgErro("");
-  try { await acao(); } catch (err) { tgErro(err.message); }
-  b.disabled = false; b.textContent = antes;
-}
-$("#tg-enviar").onclick = () => tgBotao($("#tg-enviar"), "Enviando…", async () => {
-  await api("/api/telegram/codigo", { apiId: $("#tg-api-id").value, apiHash: $("#tg-api-hash").value, telefone: $("#tg-telefone").value });
-  $("#tg-etapa-codigo").hidden = false; $("#tg-codigo").focus();
-  toast("Código enviado para o seu Telegram.", 4000);
-});
-$("#tg-entrar").onclick = () => tgBotao($("#tg-entrar"), "Entrando…", async () => {
-  const r = await api("/api/telegram/entrar", { codigo: $("#tg-codigo").value, senha: $("#tg-senha").value });
-  if (r.precisaSenha) { $("#tg-senha").hidden = false; $("#tg-dica-senha").hidden = false; $("#tg-senha").focus(); return; }
-  $("#tg-codigo").value = $("#tg-senha").value = $("#tg-api-hash").value = "";
-  $("#tg-etapa-codigo").hidden = true;
-  tgMostrar(r); toast("Conta do Telegram conectada.", 4000);
-});
-$("#tg-sair").onclick = () => tgBotao($("#tg-sair"), "Saindo…", async () => tgMostrar(await api("/api/telegram/sair", {})));
-
 // ---------- filtros
 const ATIVOS = new Set(["fila", "baixando", "processando"]);
 function tipo(t) {
@@ -1072,7 +953,7 @@ function tipo(t) {
 const FILTROS = {
   todos: () => true,
   video: t => tipo(t) === "video", audio: t => tipo(t) === "audio",
-  mudo: t => tipo(t) === "mudo", gif: t => tipo(t) === "gif", foto: t => tipo(t) === "foto",
+  mudo: t => tipo(t) === "mudo",
   andamento: t => ATIVOS.has(t.estado), concluidos: t => t.estado === "ok",
   erros: t => t.estado === "erro" || t.estado === "parado",
 };
@@ -1166,7 +1047,7 @@ function desenhar() {
     const titulo = temTitulo ? t.titulo : (t.arquivos.length ? t.arquivos.join(", ") : t.url);
     txt.append(el("div", "t", titulo));
     const sub = t.estado === "erro" ? t.erro :
-      [NOMES_MODO[t.modo], site(t.url), t.trecho ? "trecho" : "", t.arquivos.length > 1 ? t.arquivos.length + " arquivos" : ""]
+      [NOMES_MODO[t.modo], site(t.url), t.arquivos.length > 1 ? t.arquivos.length + " arquivos" : ""]
         .filter(Boolean).join(" · ");
     txt.append(el("div", "s", sub));
     n.append(ic, txt); nome.append(n);

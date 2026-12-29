@@ -106,7 +106,7 @@ class MainActivity : Activity() {
         fun baixar(url: String, modo: String, ajustes: String): String {
             if (!Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE).matches(url.trim()))
                 return "Cole um link que comece com http:// ou https://"
-            if (modo !in listOf("auto", "audio", "mudo", "gif")) return "modo inválido"
+            if (modo !in listOf("auto", "audio", "mudo")) return "modo inválido"
             val aj = try { JSONObject(ajustes) } catch (_: Exception) { JSONObject() }
             Gerenciador.baixar(url.trim(), modo, aj)
             return ""

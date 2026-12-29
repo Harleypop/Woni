@@ -163,10 +163,7 @@
   .qualidades button small { display: block; color: var(--fraco); font-size: 11px; }
   .qualidades button[aria-pressed="true"] { border-color: var(--destaque); background: var(--selecao); }
   #qualidade-dica { margin: 6px 2px 10px; }
-  #opcoes-extra { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
-  #opcoes-extra[hidden], [hidden] { display: none !important; }
-  .tempos { display: flex; align-items: center; gap: 8px; color: var(--suave); }
-  .campo.tempo { flex: 0 1 100px; height: 40px; text-align: center; }
+  [hidden] { display: none !important; }
   .vazio { color: var(--suave); text-align: center; padding: 40px 16px; border: 1px dashed var(--borda); border-radius: 14px; }
   .vazio svg { width: 34px; height: 34px; color: var(--fraco); display: block; margin: 0 auto 8px; }
 
@@ -273,8 +270,8 @@
   .menu-idiomas button[data-valor="auto"] { border-bottom: 1px solid var(--borda); border-radius: 9px 9px 0 0; margin-bottom: 4px; }
   .menu-idiomas .marca { width: 18px; height: 18px; flex: none; visibility: hidden; }
   .menu-idiomas button[aria-pressed="true"] .marca { visibility: visible; }
-  /* modos de download: quatro botões iguais com ícone, para o GIF ficar à vista */
-  .segmentado.modos-baixar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* modos de download: três botões iguais com ícone */
+  .segmentado.modos-baixar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .modos-baixar button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px 8px; min-width: 0; }
   .modos-baixar svg { width: 20px; height: 20px; }
   .modos-baixar span { font-size: 13px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -323,35 +320,16 @@
       <button type="button" data-valor="auto"><svg><use href="#i-video"/></svg><span>Auto</span></button>
       <button type="button" data-valor="audio"><svg><use href="#i-audio"/></svg><span>Áudio</span></button>
       <button type="button" data-valor="mudo"><svg><use href="#i-mudo"/></svg><span>Mudo</span></button>
-      <button type="button" data-valor="gif"><svg><use href="#i-gif"/></svg><span>GIF</span></button>
     </div>
     <div class="resumo" id="resumo"></div>
-    <div class="dica" id="dica-gif" hidden>Transforma o vídeo em GIF. Para escolher o trecho, toque em "Legenda e trecho"; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.</div>
     <div class="extras">
       <button class="botao mini" type="button" id="ver-qualidades">Ver qualidades</button>
-      <button class="botao mini" type="button" id="mais-opcoes" aria-expanded="false">Legenda e trecho</button>
     </div>
     <div class="previa" id="previa" hidden>
       <img id="previa-img" alt="" referrerpolicy="no-referrer"><div style="min-width:0"><div class="t" id="previa-titulo"></div><div class="dica" id="previa-info" style="margin:2px 0 0"></div></div>
     </div>
     <div class="qualidades" id="qualidades"></div>
     <div class="dica" id="qualidade-dica" hidden></div>
-    <div id="opcoes-extra" hidden>
-      <div id="linha-legendas">
-        <span class="rotulo">Legendas</span>
-        <div class="segmentado" data-chave="legendas">
-          <button type="button" data-valor="nao">sem</button><button type="button" data-valor="arquivo">arquivo .srt</button><button type="button" data-valor="embutir">embutida</button>
-        </div>
-      </div>
-      <div>
-        <span class="rotulo">Cortar um trecho (opcional)</span>
-        <div class="tempos">
-          de <input class="campo tempo" id="corte-inicio" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off" spellcheck="false">
-          até <input class="campo tempo" id="corte-fim" type="text" inputmode="numeric" placeholder="fim" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="dica">Em minutos:segundos, por exemplo 1:20 até 2:45. Vazio baixa tudo.</div>
-      </div>
-    </div>
     <button class="botao primario largo" type="submit">Baixar</button>
   </form>
 
@@ -461,27 +439,6 @@
       </div>
       <div class="dica" id="dica-webm" hidden>webm não aceita h264: nesse caso o codec vira vp9.</div>
     </div>
-    <div>
-      <span class="rotulo">Legendas (padrão)</span>
-      <div class="segmentado" data-chave="legendas">
-        <button data-valor="nao">sem legenda</button><button data-valor="arquivo">arquivo .srt</button><button data-valor="embutir">embutida</button>
-      </div>
-      <div class="dica">Dá para trocar em cada download, em "Legenda e trecho".</div>
-    </div>
-    <div>
-      <span class="rotulo">Idioma da legenda</span>
-      <div class="segmentado grade tres" data-chave="legendasIdioma">
-        <button data-valor="pt">português</button><button data-valor="en">inglês</button><button data-valor="es">espanhol</button>
-        <button data-valor="pt+en">pt e en</button><button data-valor="todos">todos</button><button data-valor="pt" disabled style="visibility:hidden"></button>
-      </div>
-    </div>
-    <div>
-      <span class="rotulo">Legendas automáticas</span>
-      <div class="segmentado" data-chave="legendasAuto">
-        <button data-valor="true">usar se faltar</button><button data-valor="false">só feitas por pessoas</button>
-      </div>
-      <div class="dica">As automáticas são geradas pelo site (no YouTube, quase todo vídeo tem).</div>
-    </div>
   </div>
   <div class="grupo" data-grupo="audio" hidden>
     <div>
@@ -534,14 +491,6 @@
       </div>
     </div>
     <div>
-      <span class="rotulo">Canal do Telegram (t.me/nome_do_canal)</span>
-      <div class="segmentado" data-chave="telegramQuantos">
-        <button data-valor="10">10</button><button data-valor="20">20</button><button data-valor="50">50</button>
-        <button data-valor="100">100</button><button data-valor="200">200</button>
-      </div>
-      <div class="dica">Quantos posts recentes baixar (fotos e vídeos). Só canais públicos.</div>
-    </div>
-    <div>
       <span class="rotulo">Limite de velocidade (por download)</span>
       <div class="segmentado grade tres" data-chave="limite">
         <button data-valor="0">sem limite</button><button data-valor="500">500 KB/s</button><button data-valor="1024">1 MB/s</button>
@@ -582,8 +531,7 @@
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
   audioFormato: "mp3", bitrate: "320", playlist: false, simultaneos: 2, detectar: true,
-  legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
-  limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true,
+  capaAudio: true, limite: "0", playlistMax: "0", notificar: true,
   tema: "oceano", aparencia: "sistema", idioma: "auto"
 };
 const CHAVE = "woni:ajustes";
@@ -597,8 +545,12 @@ let filtro = "todos";
 let atual = null; // id do item com a folha de ações aberta
 
 function carregar() {
-  try { return Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || "{}")); }
-  catch { return Object.assign({}, PADRAO); }
+  let salvos = {};
+  try { salvos = JSON.parse(localStorage.getItem(CHAVE) || localStorage.getItem(CHAVE_ANTIGA) || "{}") || {}; } catch {}
+  // GIF, legendas e Telegram saíram do app: o que ficou salvo deles é descartado.
+  for (const k of ["legendas", "legendasIdioma", "legendasAuto", "telegramQuantos"]) delete salvos[k];
+  if (salvos.modo === "gif") delete salvos.modo;
+  return Object.assign({}, PADRAO, salvos);
 }
 function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(ajustes)); } catch {} }
 function toast(msg, ms = 2600) {
@@ -611,12 +563,10 @@ function json(s, padrao) { try { return JSON.parse(s); } catch { return padrao; 
 function decodificar(v) { return v === "true" ? true : v === "false" ? false : v; }
 const NOMES_Q = { max: "máx", "4k": "4K" };
 function resumo() {
-  if (ajustes.modo === "gif") return "GIF: até 480 px, 15 quadros por segundo.";
   if (ajustes.modo === "audio")
     return `Só o som: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
   const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
-  const leg = { arquivo: ", legenda .srt", embutir: ", legenda embutida" }[ajustes.legendas] || "";
-  return (ajustes.modo === "mudo" ? "Vídeo sem som: " : "Vídeo com som: ") + `${q}, ${ajustes.codec}, ${ajustes.formato}${leg}.`;
+  return (ajustes.modo === "mudo" ? "Vídeo sem som: " : "Vídeo com som: ") + `${q}, ${ajustes.codec}, ${ajustes.formato}.`;
 }
 function enviarPreferencias() { try { ponte.preferencias(JSON.stringify({ notificar: ajustes.notificar })); } catch {} }
 const TEMAS_OK = ["oceano", "turquesa", "esmeralda", "por-do-sol", "rosa", "uva", "ambar", "grafite"];
@@ -669,8 +619,6 @@ function pintar() {
   });
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
   $("#resumo").textContent = resumo();
-  $("#linha-legendas").hidden = ajustes.modo === "audio" || ajustes.modo === "gif";
-  $("#dica-gif").hidden = ajustes.modo !== "gif";
   pintarQualidades();
 }
 $$("[data-chave]").forEach(g => g.addEventListener("click", e => {
@@ -708,7 +656,6 @@ function pintarQualidades() {
   const dica = $("#qualidade-dica");
   const mostrar = t => { dica.textContent = t; dica.hidden = !t; };
   if (!formatos) { mostrar(""); return; }
-  if (formatos.telegram) { mostrar("No Telegram, o Woni baixa sempre a melhor qualidade disponível."); return; }
   if (formatos.playlist) { mostrar(`É uma playlist com ${formatos.playlist} itens: usa a qualidade dos Ajustes em todos.`); return; }
   const lista = formatos.opcoes.filter(o => ajustes.modo === "audio" ? o.tipo === "audio" : true);
   const padrao = el("button", "", "padrão dos Ajustes"); padrao.type = "button";
@@ -759,28 +706,21 @@ function duracao(s) {
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 $("#url").addEventListener("input", () => { if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades(); });
-$("#mais-opcoes").onclick = () => {
-  const abrir = $("#opcoes-extra").hidden;
-  $("#opcoes-extra").hidden = !abrir; $("#mais-opcoes").setAttribute("aria-expanded", String(abrir));
-};
 function usarLink(url) { $("#url").value = url; if (url !== formatosUrl) limparQualidades(); }
 
 function extrasDoDownload(url) {
   const extras = {};
   if (escolhido && formatosUrl === url) {
     if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
-    else if ((ajustes.modo === "mudo" || ajustes.modo === "gif") && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
     else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
   }
-  const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
-  if (inicio || fim) extras.corte = { inicio: inicio || null, fim: fim || null };
   return extras;
 }
 function baixar(url) {
   const { modo, ...resto } = ajustes;
   const erro = ponte.baixar(url, modo, JSON.stringify(Object.assign(resto, extrasDoDownload(url))));
   if (erro) { toast(erro, 4000); return false; }
-  $("#corte-inicio").value = ""; $("#corte-fim").value = "";
   limparQualidades(); atualizarLista(); return true;
 }
 $("#form").addEventListener("submit", e => {
@@ -894,7 +834,7 @@ function desenhar() {
     } else ic.append(icone(ICONES[tipo(t)]));
     const txt = el("div", "txt");
     txt.append(el("div", "t", tituloDe(t)));
-    txt.append(el("div", "s", [NOMES_MODO[t.modo], site(t.url), t.trecho ? "trecho" : "",
+    txt.append(el("div", "s", [NOMES_MODO[t.modo], site(t.url),
       t.arquivos.length > 1 ? t.arquivos.length + " arquivos" : ""].filter(Boolean).join(" · ")));
     txt.append(status(t));
     if (ATIVOS.has(t.estado)) {

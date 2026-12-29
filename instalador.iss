@@ -71,7 +71,7 @@ Filename: "{app}\Woni.exe"; Description: "Abrir o Woni agora"; Flags: nowait pos
 Type: filesandordirs; Name: "{app}"
 
 [Code]
-// Ao desinstalar, pergunta se apaga também o histórico, os ajustes e o login do Telegram.
+// Ao desinstalar, pergunta se apaga também o histórico e os ajustes.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Dados: String;
@@ -81,7 +81,7 @@ begin
     Dados := ExpandConstant('{localappdata}\Woni');
     if not DirExists(Dados) then Dados := ExpandConstant('{localappdata}\SharkDownloader');
     if DirExists(Dados) and not UninstallSilent() then
-      if MsgBox('Apagar também o histórico de downloads, os ajustes e o login do Telegram?',
+      if MsgBox('Apagar também o histórico de downloads e os ajustes?',
                 mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
         DelTree(Dados, True, True, True);
   end;
