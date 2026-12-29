@@ -1,0 +1,35 @@
+# Apaga os releases antigos e as tags deles. Fica o mais novo do PC (v*) e o mais novo do Android (android-v*).
+# Só roda quando alguém clica em "Run workflow" na aba Actions.
+name: Limpar releases antigos
+
+on:
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: "Quantos releases mais novos manter de cada tipo (PC e Android)"
+        default: "1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apagar releases antigos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANTER: ${{ inputs.manter }}
+        run: |
+          gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate \
+            --jq '.[] | [.created_at, .tag_name] | @tsv' | sort -r > todos.tsv
+          for tipo in pc android; do
+            if [ "$tipo" = android ]; then grep -P '\tandroid-v' todos.tsv > lista.tsv || true
+            else grep -P '\tv' todos.tsv > lista.tsv || true; fi
+            echo "== $tipo: mantendo $(head -n "$MANTER" lista.tsv | cut -f2 | tr '\n' ' ')"
+            tail -n +"$((MANTER + 1))" lista.tsv | cut -f2 | while read -r tag; do
+              echo "apagando $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --cleanup-tag --yes
+            done
+          done
