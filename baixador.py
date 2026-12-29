@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 APP_NOME = "Woni"
-APP_VERSAO = "1.8"
+APP_VERSAO = "1.9"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -129,7 +129,7 @@ CODECS = {"h264": "vcodec:h264", "av1": "vcodec:av01", "vp9": "vcodec:vp9"}
 AJUSTES_PADRAO = {
     "qualidade": "1080", "codec": "h264", "formato": "auto",
     "audioFormato": "mp3", "bitrate": "320",
-    "pasta": "", "gif": True, "playlist": False, "cookies": "", "simultaneos": 3,
+    "pasta": "", "playlist": False, "cookies": "", "simultaneos": 3,
     "legendas": "nao", "legendasIdioma": "pt", "legendasAuto": True, "capaAudio": True,
     "limite": "0", "playlistMax": "0", "telegramQuantos": "20",
 }
@@ -286,11 +286,11 @@ def video_para_gif(caminho, segundos_max=None):
 
 
 class Finalizar(PostProcessor):
-    """Roda depois de o arquivo chegar na pasta: tira o áudio (mudo), converte GIF do X e registra o arquivo."""
+    """Roda depois de o arquivo chegar na pasta: tira o áudio (mudo), converte em GIF (modo GIF) e registra o arquivo."""
 
-    def __init__(self, tarefa, modo, formato, gif):
+    def __init__(self, tarefa, modo, formato):
         super().__init__(None)
-        self.tarefa, self.modo, self.formato, self.gif = tarefa, modo, formato, gif
+        self.tarefa, self.modo, self.formato = tarefa, modo, formato
 
     def run(self, info):
         caminho = info.get("filepath") or info.get("_filename")
@@ -319,12 +319,6 @@ class Finalizar(PostProcessor):
             limite = GIF_MAX_SEGUNDOS if dur > GIF_MAX_SEGUNDOS else None
             caminho = video_para_gif(caminho, limite)
 
-        elif self.gif and self.modo == "auto" and info.get("extractor_key") == "Twitter":
-            streams, dur = ffprobe_streams(caminho)
-            dur = dur or info.get("duration") or 0
-            sem_audio = not any(s.get("codec_type") == "audio" for s in streams)
-            if sem_audio and 0 < dur < 60:
-                caminho = video_para_gif(caminho)
 
         info["filepath"] = caminho
         self.tarefa.arquivos.append(caminho)
@@ -445,8 +439,7 @@ def _opcoes_telegram(tarefa, opcoes):
 
 def _salvar_item(tarefa, info, foto, op_foto, op_video, formato, aj):
     with yt_dlp.YoutubeDL(op_foto if foto else op_video) as ydl:
-        ydl.add_post_processor(Finalizar(tarefa, "auto" if foto else tarefa.modo, formato,
-                                         False if foto else aj.get("gif")), when="after_move")
+        ydl.add_post_processor(Finalizar(tarefa, "auto" if foto else tarefa.modo, formato), when="after_move")
         ydl.process_ie_result(info, download=True)
 
 
@@ -980,7 +973,7 @@ def _baixar(tarefa):
                 cod = 0
             else:
                 with yt_dlp.YoutubeDL(opcoes) as ydl:
-                    ydl.add_post_processor(Finalizar(tarefa, tarefa.modo, formato, aj.get("gif")), when="after_move")
+                    ydl.add_post_processor(Finalizar(tarefa, tarefa.modo, formato), when="after_move")
                     cod = ydl.download([tarefa.url])
             if tarefa.arquivos:
                 total = sum(os.path.getsize(a) for a in tarefa.arquivos if os.path.exists(a))
@@ -1627,7 +1620,17 @@ def main():
 
     JANELA.events.closing += ao_fechar
     # Sem isso o pywebview abre em modo privado e os ajustes (localStorage) somem ao fechar.
-    webview.start(private_mode=False, storage_path=os.path.join(PASTA_DADOS, "janela"))
+    opcoes_janela = dict(private_mode=False, storage_path=os.path.join(PASTA_DADOS, "janela"))
+    # Ícone da janela e da barra de tarefas lido do .ico (com todos os tamanhos). Sem isso o pywebview
+    # pega só o ícone de 32 px do .exe, que fica embaçado em telas com escala de 125% ou mais.
+    icone = os.path.join(PASTA_RECURSOS, "icone.ico")
+    if os.path.isfile(icone):
+        opcoes_janela["icon"] = icone
+    try:
+        webview.start(**opcoes_janela)
+    except TypeError:  # pywebview antigo, sem o parâmetro icon
+        opcoes_janela.pop("icon", None)
+        webview.start(**opcoes_janela)
     sair_do_programa()
 
 

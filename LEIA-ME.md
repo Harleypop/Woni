@@ -48,6 +48,19 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 1.9 (Android 1.7)
+
+- **GIF só quando você escolhe**: os modos de download agora são quatro cartões com ícone (Auto, Áudio, Mudo e GIF),
+  no PC e no celular. O ajuste escondido que convertia sozinho os GIFs do X em `.gif` saiu: agora um vídeo só vira GIF
+  quando você escolhe o modo GIF.
+- **GIF no celular**: o modo GIF também chegou ao Android e converte qualquer vídeo (até 480 px, 15 quadros por segundo,
+  só os primeiros 30 s quando não há trecho).
+- **Idioma numa barra que abre a lista**, no PC e no celular.
+- **Ícones nítidos**: o `icone.ico` agora tem cada tamanho desenhado à parte (16 a 256 px, com uma versão mais grossa
+  para 16, 20 e 24 px), em vez de versões reduzidas do de 256 px. A janela e a barra de tarefas usam esse arquivo, e o
+  ícone perto do relógio é carregado já no tamanho da bandeja. No Android, o ícone virou adaptativo e em vetor.
+  Os desenhos ficam em `arte/` (`icone.svg`, `icone-medio.svg` e `icone-pequeno.svg`).
+
 ## Novidades da versão 1.8
 
 - Idiomas: português, inglês, espanhol, francês, alemão e italiano, no PC e no celular. O app abre no idioma
@@ -143,6 +156,6 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 
 `format_sort`: `res:<altura>` (exceto em "máx") + `vcodec:h264|av01|vp9`, e `acodec:aac` com h264. webm + h264 vira vp9.
 
-GIF do X: se o site for Twitter/X, o vídeo não tiver áudio e durar menos de 60 s, vira `.gif` (palettegen/paletteuse, 15 fps, largura máx. 480).
+GIF: só no modo GIF. Qualquer vídeo vira `.gif` (palettegen/paletteuse, 15 fps, largura máx. 480; sem trecho, só os primeiros 30 s).
 
 Nome do arquivo: `%(title).150B [%(id)s].%(ext)s`, com `windowsfilenames`.

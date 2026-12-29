@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desenho do ícone em vetor: fica nítido em qualquer celular e em qualquer formato de ícone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="18.5" android:scaleX="0.25" android:scaleY="0.25">
+        <path android:pathData="M52,64 L90,170 L128,102 L166,170 L204,64"
+            android:strokeColor="#FFFFFF" android:strokeWidth="32"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M78,196 h100 a12,12 0 0 1 0,24 h-100 a12,12 0 0 1 0,-24 z"
+            android:fillColor="#FFFFFF" android:fillAlpha="0.92" />
+    </group>
+</vector>
