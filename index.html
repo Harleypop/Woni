@@ -1131,8 +1131,8 @@ const FILTROS = {
 $$(".cat").forEach(b => b.onclick = () => {
   $$(".cat").forEach(x => x.setAttribute("aria-current", String(x === b)));
   if (b.dataset.tela) { mostrarTela(b.dataset.tela); return; }
+  filtro = b.dataset.filtro;  // antes de mostrarTela, que marca a categoria pelo filtro atual
   mostrarTela("lista");
-  filtro = b.dataset.filtro;
   desenhar();
 });
 $("#busca").addEventListener("input", () => desenhar());
