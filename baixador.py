@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.2"
+APP_VERSAO = "2.3"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -813,7 +813,13 @@ Anotar 'esperando o Woni fechar'
 foreach ($id in @({pids})) {{
   # Só espera processos do próprio Woni (o "pai" pode ser o Explorer, quando não é o .exe de arquivo único).
   $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-  if ($p -and $p.Path -and ($p.Path -eq {q(atual_exe)})) {{ $p.WaitForExit(30000) | Out-Null }}
+  if ($p -and $p.Path -and ($p.Path -eq {q(atual_exe)})) {{
+    if (-not $p.WaitForExit(10000)) {{
+      Anotar ('o processo ' + $id + ' não fechou sozinho: encerrando')
+      Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+      $p.WaitForExit(5000) | Out-Null
+    }}
+  }}
 }}
 $ok = $false
 for ($i = 1; $i -le 120 -and -not $ok; $i++) {{
@@ -872,8 +878,13 @@ SAINDO = False
 def sair_do_programa():
     global SAINDO
     SAINDO = True
+    # Fechar a janela e o ícone da bandeja às vezes trava (um espera o outro). Aconteceu na atualização: a janela
+    # ficava vazia e o programa não saía. Por isso o processo é encerrado de qualquer jeito em 1,5 s.
+    vigia = threading.Timer(1.5, os._exit, (0,))
+    vigia.daemon = True
+    vigia.start()
     if BANDEJA is not None:
-        BANDEJA.parar()
+        threading.Thread(target=BANDEJA.parar, daemon=True).start()
     if JANELA is not None:
         try:
             JANELA.destroy()
