@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.1"
+APP_VERSAO = "2.2"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -796,21 +796,74 @@ def atualizar_app():
     atual_exe = sys.executable
     # Se o nome do programa mudou entre as versões, abre o .exe novo e apaga o antigo.
     novo_exe = os.path.join(PASTA_APP, os.path.basename(exe))
-    apagar_antigo = (f'del /f /q "{atual_exe}" >nul 2>&1'
-                     if os.path.normcase(novo_exe) != os.path.normcase(atual_exe) else "")
-    script = os.path.join(pasta, "atualizar.bat")
-    with open(script, "w", encoding="utf-8") as f:
-        f.write(f"""@echo off
-chcp 65001 >nul
-:espera
-tasklist /FI "PID eq {os.getpid()}" 2>nul | find "{os.getpid()}" >nul && (timeout /t 1 /nobreak >nul & goto espera)
-xcopy /E /Y /Q /I "{origem}\\*" "{PASTA_APP}" >nul
-{apagar_antigo}
-start "" "{novo_exe}"
+    # A troca dos arquivos roda num PowerShell escondido (sem janela de comando). Ele espera o Woni fechar de
+    # verdade: no .exe de arquivo único são dois processos (o lançador e o Python), e o Woni.exe só fica livre
+    # quando os dois saem. Por isso tenta copiar de novo por até 60 s, anota tudo em log.txt e, se não der,
+    # reabre a versão antiga e deixa erro.txt para o programa avisar.
+    log = os.path.join(pasta, "log.txt")
+    erro = os.path.join(PASTA_DADOS, "erro-atualizacao.txt")
+    q = lambda c: "'" + str(c).replace("'", "''") + "'"  # texto entre aspas simples do PowerShell
+    pids = ",".join(str(p) for p in {os.getpid(), os.getppid()})
+    script = os.path.join(pasta, "atualizar.ps1")
+    with open(script, "w", encoding="utf-8-sig") as f:
+        f.write(f"""$ErrorActionPreference = 'Continue'
+$log = {q(log)}
+function Anotar($t) {{ Add-Content -LiteralPath $log -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $t) -Encoding UTF8 }}
+Anotar 'esperando o Woni fechar'
+foreach ($id in @({pids})) {{
+  # Só espera processos do próprio Woni (o "pai" pode ser o Explorer, quando não é o .exe de arquivo único).
+  $p = Get-Process -Id $id -ErrorAction SilentlyContinue
+  if ($p -and $p.Path -and ($p.Path -eq {q(atual_exe)})) {{ $p.WaitForExit(30000) | Out-Null }}
+}}
+$ok = $false
+for ($i = 1; $i -le 120 -and -not $ok; $i++) {{
+  try {{
+    Copy-Item -Path (Join-Path {q(origem)} '*') -Destination {q(PASTA_APP)} -Recurse -Force -ErrorAction Stop
+    $ok = $true
+  }} catch {{
+    if ($i % 10 -eq 1) {{ Anotar ('tentativa ' + $i + ': ' + $_.Exception.Message) }}
+    Start-Sleep -Milliseconds 500
+  }}
+}}
+if ($ok) {{
+  Anotar 'arquivos trocados'
+  Remove-Item -LiteralPath {q(erro)} -Force -ErrorAction SilentlyContinue
+  if ({q(os.path.normcase(novo_exe))} -ne {q(os.path.normcase(atual_exe))}) {{ Remove-Item -LiteralPath {q(atual_exe)} -Force -ErrorAction SilentlyContinue }}
+  Start-Process -FilePath {q(novo_exe)}
+}} else {{
+  Anotar 'não deu para trocar os arquivos'
+  Set-Content -LiteralPath {q(erro)} -Value 'O Windows não deixou trocar os arquivos do Woni. Feche o Woni e tente de novo, ou instale pelo Woni-Setup.exe.' -Encoding UTF8
+  Start-Process -FilePath {q(atual_exe)}
+}}
 """)
-    subprocess.Popen(["cmd", "/c", script], creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED, NEW_GROUP
+    ps = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    if not os.path.isfile(ps):
+        ps = "powershell"
+    # Sem janela (CREATE_NO_WINDOW), em grupo próprio e, se o Windows deixar, fora do "job" do Woni:
+    # assim continua rodando depois que o Woni fecha.
+    cmd = [ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script]
+    for extra in (0x01000000, 0):  # CREATE_BREAKAWAY_FROM_JOB
+        try:
+            subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW | 0x00000200 | extra, close_fds=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            break
+        except OSError:
+            if not extra:
+                raise
     threading.Timer(0.8, sair_do_programa).start()
     return {"ok": True, "mensagem": f"Atualizando para a versão {v['ultima']}. O Woni vai reabrir sozinho."}
+
+
+def ler_erro_atualizacao():
+    """Aviso deixado pela atualização que não conseguiu trocar os arquivos (mostrado uma vez)."""
+    caminho = os.path.join(PASTA_DADOS, "erro-atualizacao.txt")
+    try:
+        with open(caminho, encoding="utf-8-sig") as f:
+            texto = f.read().strip()
+        os.remove(caminho)
+        return texto
+    except OSError:
+        return ""
 
 
 SAINDO = False
@@ -883,7 +936,8 @@ class Manipulador(BaseHTTPRequestHandler):
             self.responder(200, {"app": APP_NOME, "versao": versao_app(), "ytdlp": YTDLP_VERSAO, "origem": YTDLP_ORIGEM,
                                  "bandeja": BANDEJA is not None,
                                  "pastaPadrao": pasta_padrao(), "ffmpeg": bool(shutil.which("ffmpeg")),
-                                 "ffprobe": bool(shutil.which("ffprobe")), "nativo": bool(JANELA)})
+                                 "ffprobe": bool(shutil.which("ffprobe")), "nativo": bool(JANELA),
+                                 "erroAtualizacao": ler_erro_atualizacao()})
         else:
             self.responder(404, {"erro": "não encontrado"})
 
