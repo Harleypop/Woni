@@ -328,6 +328,88 @@
   .modos-baixar button[aria-pressed="true"] svg { color: var(--destaque); }
   .modos-baixar b { font-weight: 600; font-size: 13.5px; }
   .modos-baixar small { font-size: 12px; color: var(--fraco); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- aba Cortar (editor de vídeo) */
+  main[data-tela="cortar"] > :not(.editor) { display: none; }
+  .editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .editor[hidden] { display: none; }
+  .ed-nome { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.25; padding: 0 6px; }
+  .ed-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .ed-nome small { color: var(--fraco); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-corpo { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+  .ed-vazio { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--suave); padding: 40px 20px 20px; }
+  .ed-vazio[hidden], .ed-area[hidden] { display: none; }
+  .ed-vazio .icone-vazio { width: 76px; height: 76px; border-radius: 22px; background: var(--gradiente); display: grid; place-items: center; color: var(--destaque-texto); margin-bottom: 8px; box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--destaque) 80%, transparent); }
+  .ed-vazio .icone-vazio svg { width: 34px; height: 34px; }
+  .ed-vazio .titulo-vazio { font-size: 16px; font-weight: 600; color: var(--texto); }
+  .ed-vazio > .botao { margin-top: 6px; display: inline-flex; align-items: center; gap: 8px; }
+  .ed-caminho { display: flex; gap: 8px; width: min(520px, 100%); margin-top: 4px; }
+  .ed-caminho[hidden] { display: none; }
+  .ed-recentes { width: min(860px, 100%); margin-top: 22px; text-align: left; }
+  .ed-recentes[hidden] { display: none; }
+  .ed-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .ed-grade button { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); color: var(--texto); text-align: left; }
+  .ed-grade button:hover { border-color: var(--destaque); }
+  .ed-grade .capa { aspect-ratio: 16 / 9; border-radius: 8px; background: var(--destaque-suave); display: grid; place-items: center; color: var(--destaque); overflow: hidden; }
+  .ed-grade .capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ed-grade .capa svg { width: 26px; height: 26px; }
+  .ed-grade .t { font-size: 12.5px; font-weight: 500; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ed-area { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .ed-palco { position: relative; flex: 1; min-height: 160px; border-radius: 12px; background: #000; overflow: hidden; display: grid; place-items: center; }
+  .ed-palco video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .ed-palco .so-audio { position: relative; color: #fff; opacity: .55; display: grid; place-items: center; gap: 8px; }
+  .ed-palco .so-audio svg { width: 54px; height: 54px; }
+  .ed-palco .so-audio[hidden] { display: none; }
+  .ed-aviso { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 86%); background: rgba(10,12,18,.82); color: #fff; padding: 14px 16px; border-radius: 12px; text-align: center; font-size: 12.5px; }
+  .ed-aviso[hidden] { display: none; }
+  .ed-aviso .barra { background: rgba(255,255,255,.2); }
+  .ed-controles { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .ed-btn { width: 36px; height: 36px; flex: none; border: 1px solid var(--borda); border-radius: 10px; background: var(--linha); display: grid; place-items: center; color: var(--texto); }
+  .ed-btn:hover { border-color: var(--destaque); color: var(--destaque); }
+  .ed-btn.grande { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--gradiente); color: var(--destaque-texto); }
+  .ed-btn.grande:hover { color: var(--destaque-texto); filter: brightness(1.07); }
+  .ed-btn.grande svg { width: 18px; height: 18px; }
+  .ed-tempo { font-variant-numeric: tabular-nums; color: var(--suave); white-space: nowrap; padding: 0 4px; }
+  .ed-tempo b { color: var(--texto); font-weight: 600; }
+  .ed-controles .espaco { flex: 1; }
+  .ed-controles .botao { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
+  .ed-controles kbd, .ed-dica kbd { border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 10.5px ui-monospace, Consolas, monospace; background: var(--linha); color: var(--suave); }
+  .ed-linha { position: relative; height: 64px; border-radius: 10px; background: var(--trilho); overflow: hidden; cursor: pointer; touch-action: none; flex: none; }
+  .ed-miniaturas { position: absolute; inset: 0; display: flex; }
+  .ed-miniaturas canvas { flex: 1; min-width: 0; height: 100%; display: block; object-fit: cover; }
+  .ed-fora { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, #05070c 62%, transparent); pointer-events: none; }
+  .ed-selecao { position: absolute; top: 0; bottom: 0; border: 3px solid var(--destaque); border-left-width: 0; border-right-width: 0; pointer-events: none; }
+  .ed-alca { position: absolute; top: 0; bottom: 0; width: 14px; background: var(--destaque); display: grid; place-items: center; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  .ed-alca::after { content: ""; width: 2px; height: 22px; border-radius: 2px; background: var(--destaque-texto); opacity: .85; }
+  .ed-alca.ini { left: 0; border-radius: 8px 0 0 8px; }
+  .ed-alca.fim { right: 0; border-radius: 0 8px 8px 0; }
+  .ed-cursor { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; }
+  .ed-regua { position: relative; height: 16px; font-size: 10.5px; color: var(--fraco); font-variant-numeric: tabular-nums; flex: none; margin-top: -4px; }
+  .ed-regua span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .ed-regua span:first-child { transform: none; }
+  .ed-regua span:last-child { transform: translateX(-100%); }
+  .ed-rodape { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: end; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); flex: none; }
+  .ed-opcoes { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; min-width: 0; }
+  .ed-opcoes .rotulo { margin-bottom: 6px; }
+  .ed-tempos { display: flex; gap: 8px; align-items: flex-end; }
+  .ed-tempos label { display: flex; flex-direction: column; font-size: 11.5px; color: var(--fraco); gap: 4px; }
+  .ed-tempos .campo { width: 96px; flex: none; font-variant-numeric: tabular-nums; background: var(--painel); }
+  .ed-tempos .dur { font-size: 11.5px; color: var(--fraco); padding-bottom: 10px; white-space: nowrap; }
+  .ed-tempos .dur b { color: var(--texto); font-variant-numeric: tabular-nums; }
+  .ed-rodape .segmentado { background: var(--painel); }
+  .ed-salvar { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 170px; }
+  .ed-salvar .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .ed-dica { grid-column: 1 / -1; margin: 0; }
+  .ed-resultado { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 14px; border-radius: 10px; background: var(--painel); border: 1px solid var(--borda); font-size: 12.5px; }
+  .ed-resultado[hidden] { display: none; }
+  .ed-resultado .msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ed-resultado .barra { flex: 1; margin: 0; }
+  .ed-resultado.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .ed-resultado.ok .msg { color: var(--ok); font-weight: 600; }
+  .ed-resultado.erro { border-color: color-mix(in srgb, var(--erro) 45%, transparent); }
+  .ed-resultado.erro .msg { color: var(--erro); white-space: normal; }
+  .ed-resultado .botao { height: 30px; padding: 0 12px; font-size: 12px; }
+  @media (max-width: 1000px) { .ed-rodape { grid-template-columns: minmax(0, 1fr); } .ed-salvar { flex-direction: row; flex-wrap: wrap; } .ed-salvar .botao { flex: 1; } }
 </style>
 </head>
 <body>
@@ -354,6 +436,14 @@
     <symbol id="i-busca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-paleta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/></symbol>
+    <symbol id="i-tesoura" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></symbol>
+    <symbol id="i-quadro-ant" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-quadro-prox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6v16h3M13 12h7m-3-3 3 3-3 3"/></symbol>
+    <symbol id="i-fim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3v16h-3M11 12H4m3-3-3 3 3 3"/></symbol>
+    <symbol id="i-voltar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
   </defs>
 </svg>
@@ -372,6 +462,8 @@
   <button class="cat" data-filtro="andamento"><svg><use href="#i-andamento"/></svg>Em andamento<span class="n"></span></button>
   <button class="cat" data-filtro="concluidos"><svg><use href="#i-ok"/></svg>Concluídos<span class="n"></span></button>
   <button class="cat" data-filtro="erros"><svg><use href="#i-erro"/></svg>Com erro<span class="n"></span></button>
+  <div class="titulo-sec">Ferramentas</div>
+  <button class="cat" data-tela="cortar"><svg><use href="#i-tesoura"/></svg>Cortar vídeo</button>
   <div class="lateral-fim">
     <button class="botao-tema" type="button" id="b-tema" title="Trocar as cores do programa">
       <span class="bolinha"></span><span>Tema<small id="nome-tema-atual"></small></span>
@@ -392,6 +484,7 @@
     </div>
     <div class="grupo-ferr">
     <button class="ferr" id="b-pasta" title="Abrir a pasta dos downloads"><svg><use href="#i-pasta"/></svg><span>Abrir pasta</span></button>
+    <button class="ferr" id="b-cortar" title="Cortar o vídeo selecionado (ou abrir um do PC)"><svg><use href="#i-tesoura"/></svg><span>Cortar</span></button>
     <button class="ferr" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg><span>Remover</span></button>
     <button class="ferr" id="b-ajustes" title="Ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
     </div>
@@ -435,6 +528,83 @@
       <div>Clique em <b>Adicionar link</b> ou aperte <kbd>Ctrl</kbd>+<kbd>V</kbd> aqui com um link copiado.</div>
     </div>
   </div>
+  <section class="editor" id="editor" hidden>
+    <div class="ferramentas">
+      <button class="ferr" id="ed-voltar" title="Voltar para a lista de downloads"><svg><use href="#i-voltar"/></svg><span>Downloads</span></button>
+      <div class="ed-nome"><b id="ed-titulo">Cortar vídeo</b><small id="ed-info">Abra um vídeo para começar</small></div>
+      <button class="adicionar" id="ed-abrir" title="Abrir um vídeo ou áudio do PC"><svg><use href="#i-pasta"/></svg>Abrir vídeo</button>
+    </div>
+    <div class="ed-corpo">
+      <div class="ed-vazio" id="ed-vazio">
+        <span class="icone-vazio"><svg><use href="#i-tesoura"/></svg></span>
+        <div class="titulo-vazio">Cortar um vídeo</div>
+        <div>Abra um vídeo do PC ou escolha um que você baixou. Depois marque o começo e o fim e salve só esse pedaço.</div>
+        <button class="botao primario" type="button" id="ed-abrir-2"><svg><use href="#i-pasta"/></svg>Abrir vídeo do PC</button>
+        <form class="ed-caminho" id="ed-caminho" hidden>
+          <input class="campo" id="ed-caminho-txt" type="text" placeholder="caminho do arquivo no PC" spellcheck="false" autocomplete="off">
+          <button class="botao" type="submit">Abrir</button>
+        </form>
+        <div class="ed-recentes" id="ed-recentes" hidden>
+          <span class="rotulo">Baixados recentemente</span>
+          <div class="ed-grade" id="ed-grade"></div>
+        </div>
+      </div>
+      <div class="ed-area" id="ed-area" hidden>
+        <div class="ed-palco" id="ed-palco">
+          <div class="so-audio" id="ed-so-audio" hidden><svg><use href="#i-audio"/></svg></div>
+          <video id="ed-video" preload="auto" playsinline></video>
+          <div class="ed-aviso" id="ed-aviso" hidden><div id="ed-aviso-msg"></div><div class="barra"><div id="ed-aviso-barra" style="width:0"></div></div></div>
+        </div>
+        <div class="ed-controles">
+          <button class="ed-btn grande" type="button" id="ed-play" title="Tocar ou pausar (espaço)"><svg><use href="#i-play"/></svg></button>
+          <button class="ed-btn" type="button" id="ed-ant" title="Voltar um quadro (←)"><svg><use href="#i-quadro-ant"/></svg></button>
+          <button class="ed-btn" type="button" id="ed-prox" title="Avançar um quadro (→)"><svg><use href="#i-quadro-prox"/></svg></button>
+          <span class="ed-tempo"><b id="ed-agora">0:00.0</b> / <span id="ed-total">0:00.0</span></span>
+          <span class="espaco"></span>
+          <button class="botao" type="button" id="ed-marcar-ini" title="O trecho começa onde o vídeo está agora"><svg><use href="#i-inicio"/></svg>Marcar início <kbd>I</kbd></button>
+          <button class="botao" type="button" id="ed-marcar-fim" title="O trecho termina onde o vídeo está agora"><svg><use href="#i-fim"/></svg>Marcar fim <kbd>O</kbd></button>
+          <button class="botao" type="button" id="ed-ver-trecho" title="Toca só o trecho escolhido"><svg><use href="#i-play"/></svg>Ver o trecho</button>
+        </div>
+        <div class="ed-linha" id="ed-linha" title="Arraste as bordas azuis para escolher o trecho">
+          <div class="ed-miniaturas" id="ed-miniaturas"></div>
+          <div class="ed-fora" id="ed-fora-esq"></div><div class="ed-fora" id="ed-fora-dir"></div>
+          <div class="ed-selecao" id="ed-selecao"><span class="ed-alca ini" data-alca="ini"></span><span class="ed-alca fim" data-alca="fim"></span></div>
+          <div class="ed-cursor" id="ed-cursor"></div>
+        </div>
+        <div class="ed-regua" id="ed-regua"></div>
+        <div class="ed-rodape">
+          <div class="ed-opcoes">
+            <div class="ed-tempos">
+              <label>Início<input class="campo" id="ed-ini" type="text" spellcheck="false" autocomplete="off"></label>
+              <label>Fim<input class="campo" id="ed-fim" type="text" spellcheck="false" autocomplete="off"></label>
+              <span class="dur">Duração <b id="ed-dur">0:00.0</b></span>
+            </div>
+            <div>
+              <span class="rotulo">Corte</span>
+              <div class="segmentado" data-chave="corteModo">
+                <button type="button" data-valor="preciso">preciso</button><button type="button" data-valor="rapido">rápido</button>
+              </div>
+            </div>
+            <div id="ed-linha-som">
+              <span class="rotulo">Som</span>
+              <div class="segmentado" data-chave="corteSom">
+                <button type="button" data-valor="true">com som</button><button type="button" data-valor="false">sem som</button>
+              </div>
+            </div>
+          </div>
+          <div class="ed-salvar">
+            <button class="botao primario" type="button" id="ed-salvar"><svg><use href="#i-tesoura"/></svg>Salvar trecho</button>
+          </div>
+          <div class="dica ed-dica" id="ed-dica-modo"></div>
+          <div class="ed-resultado" id="ed-resultado" hidden>
+            <span class="msg" id="ed-resultado-msg"></span>
+            <div class="barra" id="ed-resultado-barra" hidden><div style="width:0"></div></div>
+            <button class="botao" type="button" id="ed-resultado-botao"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 <footer>
   <span id="rodape-contagem">0 itens</span>
@@ -673,7 +843,7 @@ const PADRAO = {
   audioFormato: "mp3", bitrate: "320", pasta: "", playlist: false, cookies: "",
   simultaneos: 3, detectar: true,
   capaAudio: true, limite: "0", playlistMax: "0", notificar: true, bandeja: true,
-  tema: "oceano", aparencia: "sistema", idioma: "auto"
+  tema: "oceano", aparencia: "sistema", idioma: "auto", corteModo: "preciso", corteSom: true
 };
 const CHAVE = "woni:ajustes";
 const CHAVE_ANTIGA = "shark-downloader:ajustes";  // nome até a 1.7
@@ -772,6 +942,7 @@ function pintar() {
   $("#resumo-ajustes").textContent = resumo() + " Mude em Ajustes.";
   $("#grupo-bandeja").hidden = !info.bandeja;
   pintarQualidades();
+  pintarDicaCorte();
 }
 function enviarPreferencias() {
   api("/api/preferencias", { notificar: ajustes.notificar, bandeja: ajustes.bandeja }).catch(() => {});
@@ -801,7 +972,7 @@ $$(".fundo").forEach(f => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") $$(".fundo").forEach(f => f.hidden = true);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); abrirAdicionar(); }
-  const emCampo = e.target.closest("input") || $$(".fundo:not([hidden])").length;
+  const emCampo = e.target.closest("input") || $$(".fundo:not([hidden])").length || tela === "cortar";
   if (emCampo) return;
   if (e.key === "Delete" && !$("#b-remover").disabled) $("#b-remover").click();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
@@ -818,7 +989,7 @@ document.addEventListener("drop", e => {
   e.preventDefault(); arrastos = 0; document.body.classList.remove("arrastando");
   const d = e.dataTransfer;
   const t = (d.getData("text/uri-list") || d.getData("text/plain") || "").split(/\s+/).find(x => /^https?:\/\//i.test(x)) || "";
-  if (t) abrirAdicionar(t); else toast("Solte um link de vídeo");
+  if (t) abrirAdicionar(t); else toast(tela === "cortar" ? "Para cortar, clique em Abrir vídeo" : "Solte um link de vídeo");
 });
 function abrirAdicionar(url) {
   pintar(); abrir("#j-adicionar");
@@ -958,8 +1129,10 @@ const FILTROS = {
   erros: t => t.estado === "erro" || t.estado === "parado",
 };
 $$(".cat").forEach(b => b.onclick = () => {
-  filtro = b.dataset.filtro;
   $$(".cat").forEach(x => x.setAttribute("aria-current", String(x === b)));
+  if (b.dataset.tela) { mostrarTela(b.dataset.tela); return; }
+  mostrarTela("lista");
+  filtro = b.dataset.filtro;
   desenhar();
 });
 $("#busca").addEventListener("input", () => desenhar());
@@ -1067,7 +1240,7 @@ function desenhar() {
   contadores(visiveis);
 }
 function contadores(visiveis) {
-  $$(".cat").forEach(b => {
+  $$(".cat[data-filtro]").forEach(b => {
     const n = tarefas.filter(FILTROS[b.dataset.filtro]).length;
     b.querySelector(".n").textContent = n || "";
   });
@@ -1209,6 +1382,271 @@ $("#faixa-link-baixar").onclick = async () => {
   const { modo, ...resto } = ajustes;
   try { await api("/api/baixar", { url: $("#faixa-link-url").textContent, modo, ajustes: resto }); atualizarLista(); }
   catch (err) { toast(err.message, 4000); }
+};
+// ---------- aba Cortar (editor de vídeo)
+var tela = "lista";
+var ed = { arq: null, ini: 0, fim: 0, dur: 0, fps: 30, previa: false, trabalho: null, ateFim: null, minis: 0 };
+const video = $("#ed-video");
+function mostrarTela(nova) {
+  tela = nova;
+  $("main").dataset.tela = nova;
+  $("#editor").hidden = nova !== "cortar";
+  $$(".cat").forEach(x => x.setAttribute("aria-current", String(nova === "cortar" ? x.dataset.tela === "cortar" : x.dataset.filtro === filtro)));
+  if (nova === "cortar") pintarRecentes(); else video.pause();
+}
+function relogio(s) {
+  if (!isFinite(s) || s < 0) s = 0;
+  const d = Math.floor(s * 10 + 1e-6) / 10;
+  const h = Math.floor(d / 3600), m = Math.floor(d % 3600 / 60), ss = d % 60;
+  const seg = ss.toFixed(1).padStart(4, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${seg}` : `${m}:${seg}`;
+}
+function lerRelogio(txt) {
+  txt = String(txt).trim().replace(",", ".");
+  if (!txt) return null;
+  const partes = txt.split(":");
+  if (partes.length > 3 || partes.some(p => !/^\d+(\.\d+)?$/.test(p))) return null;
+  return partes.reduce((t, p) => t * 60 + parseFloat(p), 0);
+}
+const EXT_MIDIA = /\.(mp4|mkv|webm|mov|avi|m4v|wmv|flv|ts|mts|m2ts|3gp|mpg|mpeg|ogv|mp3|m4a|aac|opus|ogg|wav|flac|wma)$/i;
+function pintarRecentes() {
+  if (ed.arq) return;
+  const lista = tarefas.filter(t => t.estado === "ok" && t.arquivos.some(a => EXT_MIDIA.test(a))).slice(0, 8);
+  const grade = $("#ed-grade"); grade.replaceChildren();
+  for (const t of lista) {
+    const b = el("button"); b.type = "button";
+    const capa = el("span", "capa");
+    if (t.miniatura && !capasRuins.has(t.miniatura)) {
+      const img = el("img"); img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = t.miniatura;
+      img.onerror = () => capa.replaceChildren(icone(ICONES[tipo(t)]));
+      capa.append(img);
+    } else capa.append(icone(ICONES[tipo(t)]));
+    b.append(capa, el("span", "t", t.titulo && t.titulo !== t.url ? t.titulo : t.arquivos[0]));
+    b.title = t.arquivos[0];
+    b.onclick = () => abrirNoEditor({ id: t.id });
+    grade.append(b);
+  }
+  $("#ed-recentes").hidden = !lista.length;
+  $("#ed-caminho").hidden = !!info.nativo;
+}
+async function abrirNoEditor(origem) {
+  try {
+    const r = origem ? await api("/api/corte/abrir", origem) : await api("/api/corte/escolher", { pasta: ajustes.pasta });
+    if (r.cancelado) return;
+    carregarNoEditor(r);
+  } catch (err) {
+    if (!origem && !info.nativo) { $("#ed-caminho-txt").focus(); toast("Digite o caminho do arquivo"); return; }
+    toast(err.message, 5000);
+  }
+}
+function carregarNoEditor(arq) {
+  mostrarTela("cortar");
+  ed.arq = arq; ed.dur = arq.duracao || 0; ed.ini = 0; ed.fim = ed.dur; ed.previa = false; ed.minis++;
+  ed.trabalho = null; ed.ateFim = null;
+  $("#ed-vazio").hidden = true; $("#ed-area").hidden = false;
+  $("#ed-titulo").textContent = arq.nome;
+  $("#ed-info").textContent = [relogio(ed.dur).replace(/\.\d$/, ""), arq.largura ? `${arq.largura}×${arq.altura}` : (arq.video ? "" : "só áudio"), bytes(arq.tamanho)].filter(Boolean).join(" · ");
+  $("#ed-so-audio").hidden = arq.video;
+  video.hidden = !arq.video;
+  $("#ed-linha-som").hidden = !arq.video || !arq.audio;
+  $("#ed-resultado").hidden = true;
+  $("#ed-miniaturas").replaceChildren();
+  avisoPalco("");
+  video.src = arq.url;
+  video.load();
+  pintarEditor();
+}
+function avisoPalco(msg, pct) {
+  $("#ed-aviso").hidden = !msg;
+  $("#ed-aviso-msg").textContent = msg || "";
+  $("#ed-aviso-barra").parentElement.hidden = pct == null;
+  $("#ed-aviso-barra").style.width = (pct || 0) + "%";
+}
+video.addEventListener("loadedmetadata", () => {
+  if (isFinite(video.duration) && video.duration > 0 && !ed.dur) { ed.dur = video.duration; ed.fim = ed.dur; }
+  if (ed.arq && ed.arq.video && !video.videoWidth) { fazerPrevia(); return; }
+  pintarEditor();
+  if (ed.arq && ed.arq.video) miniaturas(ed.minis);
+});
+video.addEventListener("error", () => { if (ed.arq && !ed.previa) fazerPrevia(); else if (ed.arq) avisoPalco("Não deu para mostrar este vídeo aqui, mas o corte funciona: use os campos de início e fim."); });
+async function fazerPrevia() {
+  if (ed.previa) return;
+  ed.previa = true;
+  const arq = ed.arq;
+  avisoPalco("Este formato não abre direto na janela. Preparando uma prévia… {#0}%".replace("{#0}", "0"), 0);
+  let job;
+  try { job = await api("/api/corte/previa", { token: arq.token }); }
+  catch (err) { avisoPalco(err.message); return; }
+  while (ed.arq === arq) {
+    await new Promise(r => setTimeout(r, 500));
+    try { job = await api("/api/corte/status?id=" + job.id); } catch { break; }
+    if (job.estado === "rodando") { avisoPalco(`Este formato não abre direto na janela. Preparando uma prévia… ${job.porcentagem.toFixed(0)}%`, job.porcentagem); continue; }
+    if (job.estado === "ok") { avisoPalco(""); video.src = arq.url + "?previa=1"; video.load(); }
+    else avisoPalco("Não deu para mostrar este vídeo aqui, mas o corte funciona: use os campos de início e fim.");
+    break;
+  }
+}
+// Miniaturas da linha do tempo: um segundo <video> pula por pontos do vídeo e desenha cada quadro.
+async function miniaturas(vez) {
+  const caixa = $("#ed-miniaturas");
+  const larg = $("#ed-linha").clientWidth || 800, alt = 64;
+  const prop = video.videoWidth / video.videoHeight || 16 / 9;
+  const n = Math.max(4, Math.min(24, Math.round(larg / (alt * prop))));
+  caixa.replaceChildren();
+  const telas = [];
+  for (let i = 0; i < n; i++) { const c = el("canvas"); c.width = Math.round(alt * prop * 1.5); c.height = alt * 1.5; caixa.append(c); telas.push(c); }
+  const v2 = document.createElement("video");
+  v2.muted = true; v2.preload = "auto"; v2.src = video.currentSrc || video.src;
+  await new Promise(r => { v2.onloadeddata = r; v2.onerror = r; });
+  for (let i = 0; i < n && vez === ed.minis; i++) {
+    await new Promise(r => { v2.onseeked = r; v2.onerror = r; v2.currentTime = Math.min(ed.dur - 0.05, (i + 0.5) * ed.dur / n); setTimeout(r, 4000); });
+    try { telas[i].getContext("2d").drawImage(v2, 0, 0, telas[i].width, telas[i].height); } catch {}
+  }
+  v2.removeAttribute("src"); v2.load();
+}
+function pct(s) { return ed.dur ? Math.max(0, Math.min(100, s / ed.dur * 100)) : 0; }
+function pintarEditor() {
+  const a = pct(ed.ini), b = pct(ed.fim);
+  $("#ed-selecao").style.left = a + "%"; $("#ed-selecao").style.width = (b - a) + "%";
+  $("#ed-fora-esq").style.left = "0"; $("#ed-fora-esq").style.width = a + "%";
+  $("#ed-fora-dir").style.left = b + "%"; $("#ed-fora-dir").style.right = "0";
+  $("#ed-cursor").style.left = pct(video.currentTime) + "%";
+  $("#ed-agora").textContent = relogio(video.currentTime);
+  $("#ed-total").textContent = relogio(ed.dur);
+  if (document.activeElement !== $("#ed-ini")) $("#ed-ini").value = relogio(ed.ini);
+  if (document.activeElement !== $("#ed-fim")) $("#ed-fim").value = relogio(ed.fim);
+  $("#ed-dur").textContent = relogio(ed.fim - ed.ini);
+  $("#ed-play").firstElementChild.firstElementChild.setAttribute("href", video.paused ? "#i-play" : "#i-pausa");
+  const regua = $("#ed-regua"), marcas = 6;
+  if (regua.dataset.dur !== String(ed.dur)) {
+    regua.dataset.dur = ed.dur; regua.replaceChildren();
+    for (let i = 0; i <= marcas; i++) { const s = el("span", "", relogio(ed.dur * i / marcas).replace(/\.\d$/, "")); s.style.left = (i * 100 / marcas) + "%"; regua.append(s); }
+  }
+  pintarDicaCorte();
+}
+function pintarDicaCorte() {
+  const so = !!(window.ed && ed.arq && !ed.arq.video);
+  $("#ed-dica-modo").textContent = so ? "Áudio: o corte é exato e mantém a qualidade original." :
+    ajustes.corteModo === "rapido" ? "Rápido: salva em segundos sem perder qualidade, mas o começo pode adiantar até alguns segundos (vai para o quadro-chave anterior)."
+      : "Preciso: começa e termina exatamente onde você marcou. Reconverte o vídeo para MP4, então demora um pouco mais.";
+}
+let quadro = 0;
+function loop() {
+  if (ed.ateFim != null && video.currentTime >= ed.ateFim) { video.pause(); video.currentTime = ed.ateFim; ed.ateFim = null; }
+  pintarEditor();
+  if (!video.paused) quadro = requestAnimationFrame(loop);
+}
+video.addEventListener("play", () => { cancelAnimationFrame(quadro); loop(); });
+video.addEventListener("pause", () => { ed.ateFim = null; pintarEditor(); });
+video.addEventListener("seeked", pintarEditor);
+video.addEventListener("timeupdate", () => { if (video.paused) pintarEditor(); });
+function tocar() {
+  if (!ed.arq) return;
+  if (video.paused) { if (video.currentTime >= ed.dur - 0.05) video.currentTime = 0; video.play().catch(() => {}); } else video.pause();
+}
+function irPara(s) { if (!ed.arq) return; video.currentTime = Math.max(0, Math.min(ed.dur, s)); pintarEditor(); }
+function marcar(qual, s) {
+  if (qual === "ini") ed.ini = Math.max(0, Math.min(s, ed.fim - 0.1));
+  else ed.fim = Math.min(ed.dur, Math.max(s, ed.ini + 0.1));
+  pintarEditor();
+}
+$("#ed-play").onclick = tocar;
+video.onclick = tocar;
+$("#ed-ant").onclick = () => { video.pause(); irPara(video.currentTime - 1 / ed.fps); };
+$("#ed-prox").onclick = () => { video.pause(); irPara(video.currentTime + 1 / ed.fps); };
+$("#ed-marcar-ini").onclick = () => marcar("ini", video.currentTime);
+$("#ed-marcar-fim").onclick = () => marcar("fim", video.currentTime);
+$("#ed-ver-trecho").onclick = () => { if (!ed.arq) return; video.currentTime = ed.ini; ed.ateFim = ed.fim; video.play().catch(() => {}); };
+for (const qual of ["ini", "fim"]) {
+  const campo = $("#ed-" + qual);
+  campo.addEventListener("change", () => {
+    const s = lerRelogio(campo.value);
+    if (s == null) { toast("Use minutos:segundos, por exemplo 1:20.5"); pintarEditor(); return; }
+    marcar(qual, s); irPara(qual === "ini" ? ed.ini : ed.fim);
+  });
+  campo.addEventListener("keydown", e => { if (e.key === "Enter") campo.blur(); });
+  campo.addEventListener("blur", () => pintarEditor());
+}
+// Linha do tempo: clicar pula; arrastar as bordas muda o trecho.
+let arrasto = null;
+function tempoDoPonteiro(e) {
+  const r = $("#ed-linha").getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * ed.dur;
+}
+$("#ed-linha").addEventListener("pointerdown", e => {
+  if (!ed.arq || !ed.dur) return;
+  e.preventDefault();
+  arrasto = e.target.dataset.alca || "cursor";
+  $("#ed-linha").setPointerCapture(e.pointerId);
+  if (arrasto === "cursor") { video.pause(); irPara(tempoDoPonteiro(e)); }
+});
+$("#ed-linha").addEventListener("pointermove", e => {
+  if (!arrasto) return;
+  const s = tempoDoPonteiro(e);
+  if (arrasto === "cursor") irPara(s);
+  else { marcar(arrasto, s); video.pause(); irPara(arrasto === "ini" ? ed.ini : ed.fim); }
+});
+$("#ed-linha").addEventListener("pointerup", () => { arrasto = null; });
+$("#ed-linha").addEventListener("pointercancel", () => { arrasto = null; });
+document.addEventListener("keydown", e => {
+  if (tela !== "cortar" || !ed.arq || e.target.closest("input") || $$(".fundo:not([hidden])").length || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === " " || k === "k") { e.preventDefault(); tocar(); }
+  else if (k === "arrowleft" || k === "arrowright") {
+    e.preventDefault(); video.pause();
+    irPara(video.currentTime + (k === "arrowleft" ? -1 : 1) * (e.shiftKey ? 1 : 1 / ed.fps));
+  }
+  else if (k === "i") marcar("ini", video.currentTime);
+  else if (k === "o") marcar("fim", video.currentTime);
+  else if (k === "home") irPara(ed.ini);
+  else if (k === "end") irPara(ed.fim);
+});
+window.addEventListener("resize", () => { clearTimeout(miniaturas.t); miniaturas.t = setTimeout(() => { if (ed.arq && ed.arq.video && video.videoWidth) miniaturas(++ed.minis); }, 400); });
+// Salvar o trecho
+function resultado(classe, msg, botao, acao, progresso) {
+  const r = $("#ed-resultado");
+  r.hidden = false; r.className = "ed-resultado " + classe;
+  $("#ed-resultado-msg").textContent = msg;
+  $("#ed-resultado-barra").hidden = progresso == null;
+  $("#ed-resultado-barra").firstElementChild.style.width = (progresso || 0) + "%";
+  $("#ed-resultado-botao").hidden = !botao;
+  $("#ed-resultado-botao").textContent = botao || "";
+  $("#ed-resultado-botao").onclick = acao;
+}
+$("#ed-salvar").onclick = async () => {
+  if (!ed.arq || ed.trabalho) return;
+  const arq = ed.arq, b = $("#ed-salvar");
+  video.pause();
+  let job;
+  try {
+    job = await api("/api/corte/salvar", { token: arq.token, inicio: ed.ini, fim: ed.fim,
+      preciso: ajustes.corteModo !== "rapido", som: ajustes.corteSom !== false });
+  } catch (err) { resultado("erro", err.message); return; }
+  ed.trabalho = job.id; b.disabled = true;
+  const parar = () => api("/api/corte/parar", { id: job.id }).catch(() => {});
+  resultado("", "Cortando… 0%", "Parar", parar, 0);
+  while (ed.arq === arq) {
+    await new Promise(r => setTimeout(r, 400));
+    try { job = await api("/api/corte/status?id=" + job.id); } catch { break; }
+    if (job.estado === "rodando") { resultado("", `Cortando… ${job.porcentagem.toFixed(0)}%`, "Parar", parar, job.porcentagem); continue; }
+    const id = job.id;
+    if (job.estado === "ok") {
+      resultado("ok", "✓ Salvo: " + job.arquivo, "Mostrar na pasta",
+        () => api("/api/corte/mostrar", { id }).catch(err => toast(err.message)));
+      toast("Trecho salvo na mesma pasta do vídeo");
+    } else if (job.estado === "parado") resultado("", "Corte cancelado.");
+    else resultado("erro", job.erro || "Não deu para cortar.");
+    break;
+  }
+  ed.trabalho = null; b.disabled = false;
+};
+$("#ed-abrir").onclick = () => abrirNoEditor();
+$("#ed-abrir-2").onclick = () => abrirNoEditor();
+$("#ed-caminho").addEventListener("submit", e => { e.preventDefault(); const c = $("#ed-caminho-txt").value.trim(); if (c) abrirNoEditor({ caminho: c }); });
+$("#ed-voltar").onclick = () => mostrarTela("lista");
+$("#b-cortar").onclick = () => {
+  const sel = tarefas.find(t => selecionados.has(t.id) && t.estado === "ok" && t.arquivos.some(a => EXT_MIDIA.test(a)));
+  if (sel) abrirNoEditor({ id: sel.id }); else mostrarTela("cortar");
 };
 pintar(); desenhar(); atualizarLista();
 </script>

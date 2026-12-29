@@ -19,7 +19,9 @@ import urllib.request
 import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+
+import cortador
 
 APP_NOME = "Woni"
 APP_VERSAO = "2.0"
@@ -862,6 +864,13 @@ class Manipulador(BaseHTTPRequestHandler):
         elif rota == "/idiomas.js":
             with open(os.path.join(PASTA_RECURSOS, "idiomas.js"), "rb") as f:
                 self.responder(200, f.read(), "text/javascript; charset=utf-8")
+        elif rota.startswith("/api/midia/"):
+            cortador.servir(self, rota.rsplit("/", 1)[1], "previa=1" in urlparse(self.path).query)
+        elif rota == "/api/corte/status":
+            try:
+                self.responder(200, cortador.status((parse_qs(urlparse(self.path).query).get("id") or [""])[0]))
+            except cortador.ErroCorte as e:
+                self.responder(404, {"erro": str(e)})
         elif rota == "/api/tarefas":
             with TRAVA_LISTA:
                 tarefas = [TAREFAS[i].json() for i in ORDEM]
@@ -877,6 +886,14 @@ class Manipulador(BaseHTTPRequestHandler):
                                  "ffprobe": bool(shutil.which("ffprobe")), "nativo": bool(JANELA)})
         else:
             self.responder(404, {"erro": "não encontrado"})
+
+    def do_HEAD(self):
+        rota = urlparse(self.path).path
+        if rota.startswith("/api/midia/"):
+            cortador.servir(self, rota.rsplit("/", 1)[1], "previa=1" in urlparse(self.path).query)
+        else:
+            self.send_response(404)
+            self.end_headers()
 
     def do_POST(self):
         if not self.origem_valida():
@@ -938,6 +955,11 @@ class Manipulador(BaseHTTPRequestHandler):
                             del TAREFAS[i]
                 salvar_historico()
                 self.responder(200, {"ok": True})
+            elif rota.startswith("/api/corte/"):
+                try:
+                    self.responder(200, rota_corte(rota.rsplit("/", 1)[1], dados))
+                except cortador.ErroCorte as e:
+                    self.responder(400, {"erro": str(e)})
             elif rota == "/api/atualizar":
                 self.responder(200, atualizar_ytdlp())
             elif rota == "/api/formatos":
@@ -1054,6 +1076,42 @@ def escolher_pasta(atual):
     return res[0] if res else None
 
 
+def rota_corte(acao, dados):
+    """Aba "Cortar": abrir um arquivo, fazer a prévia, cortar, acompanhar e parar."""
+    if acao == "escolher":
+        if not JANELA:
+            raise cortador.ErroCorte("Digite o caminho do arquivo.")
+        import webview
+        tipo = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        pasta = dados.get("pasta") or pasta_padrao()
+        res = JANELA.create_file_dialog(tipo, directory=pasta if os.path.isdir(pasta) else "",
+                                        file_types=cortador.FILTRO_DIALOGO)
+        if not res:
+            return {"cancelado": True}
+        return cortador.abrir(res[0] if isinstance(res, (list, tuple)) else res)
+    if acao == "abrir":
+        tarefa = TAREFAS.get(dados.get("id") or "")
+        if tarefa:
+            arquivo = next((a for a in tarefa.arquivos if os.path.isfile(a) and not eh_imagem(a)), None)
+            if not arquivo:
+                raise cortador.ErroCorte("O arquivo deste download não está mais na pasta.")
+            return cortador.abrir(arquivo)
+        return cortador.abrir(dados.get("caminho"))
+    if acao == "previa":
+        return cortador.previa(dados.get("token"))
+    if acao == "salvar":
+        return cortador.cortar(dados.get("token"), dados.get("inicio"), dados.get("fim"),
+                               preciso=dados.get("preciso", True) is not False, som=dados.get("som", True) is not False)
+    if acao == "parar":
+        return cortador.parar(dados.get("id"))
+    if acao == "mostrar":
+        arquivo = cortador.arquivo_do_trabalho(dados.get("id"))
+        if not arquivo:
+            raise cortador.ErroCorte("Arquivo não encontrado.")
+        return {"caminho": mostrar_arquivo(arquivo)}
+    raise cortador.ErroCorte("não encontrado")
+
+
 def iniciar_servidor(porta):
     servidor = ThreadingHTTPServer(("127.0.0.1", porta), Manipulador)
     servidor.daemon_threads = True
@@ -1065,6 +1123,7 @@ def main():
     global JANELA
     args = sys.argv[1:]
     carregar_historico()
+    cortador.limpar_previas()
     if "--server" in args:
         porta = int(args[args.index("--port") + 1]) if "--port" in args else 8765
         servidor = iniciar_servidor(porta)
