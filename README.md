@@ -35,6 +35,12 @@ Você cola um link, escolhe se quer o vídeo, só o áudio ou o vídeo sem som, 
 - **Playlists e perfis** inteiros, com limite de quantos itens baixar.
 - **Músicas com capa, título e artista** já preenchidos.
 
+### Cortar
+
+- **Aba Cortar vídeo** (no PC e no celular): abra um vídeo ou áudio, assista, marque o começo e o fim na linha do tempo e salve só esse pedaço.
+- Corte **preciso** (exatamente onde você marcou) ou **rápido** (em segundos, sem perder qualidade), com ou sem som.
+- Funciona com os vídeos baixados e com qualquer outro arquivo do PC ou do celular.
+
 ### Organizar
 
 - Lista com miniatura, progresso, velocidade e tempo restante de cada download.

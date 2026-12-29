@@ -13,6 +13,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -23,6 +25,7 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private lateinit var web: WebView
     @Volatile private var linkRecebido: String? = null
+    private var escolhaArquivo: ValueCallback<Array<Uri>>? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +37,24 @@ class MainActivity : Activity() {
             settings.domStorageEnabled = true // ajustes ficam no localStorage
             settings.allowFileAccess = false
             addJavascriptInterface(Ponte(), "ponte")
+            // <input type="file"> da aba Cortar: abre o seletor do Android e guarda o arquivo para o ffmpeg.
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
+                                               params: FileChooserParams): Boolean {
+                    escolhaArquivo?.onReceiveValue(null)
+                    escolhaArquivo = callback
+                    val pedido = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/*", "audio/*"))
+                    return try {
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(Intent.createChooser(pedido, "Escolher vídeo"), ESCOLHER_ARQUIVO)
+                        true
+                    } catch (_: Exception) {
+                        escolhaArquivo = null
+                        false
+                    }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 // Links externos abrem no navegador, nunca dentro do app.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -53,6 +74,17 @@ class MainActivity : Activity() {
             checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 2)
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != ESCOLHER_ARQUIVO) return
+        val uri = if (resultCode == RESULT_OK) data?.data else null
+        if (uri != null) Cortador.escolhido = uri
+        escolhaArquivo?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        escolhaArquivo = null
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -78,6 +110,10 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.voltar ? window.voltar() : false") { tratado ->
             if (tratado != "true") @Suppress("DEPRECATION") super.onBackPressed()
         }
+    }
+
+    companion object {
+        private const val ESCOLHER_ARQUIVO = 10
     }
 
     private fun ids(json: String): List<String> = try {
@@ -180,6 +216,40 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun atualizarYtdlp() = Motor.atualizar(applicationContext)
+
+        /** Aba Cortar: salva o trecho do arquivo escolhido; o andamento chega em window.corteAndamento(json). */
+        @JavascriptInterface
+        fun cortar(inicio: Double, fim: Double, preciso: Boolean, som: Boolean, temVideo: Boolean) {
+            if (Cortador.rodando) return
+            Thread {
+                Cortador.cortar(applicationContext, inicio, fim, preciso, som, temVideo) { r ->
+                    runOnUiThread {
+                        web.evaluateJavascript("window.corteAndamento && window.corteAndamento(" +
+                            JSONObject.quote(r.toString()) + ")", null)
+                    }
+                }
+            }.start()
+        }
+
+        @JavascriptInterface fun pararCorte() = Cortador.parar()
+
+        @JavascriptInterface
+        fun nomeEscolhido(): String = Cortador.escolhido?.let { Cortador.nome(this@MainActivity, it) } ?: ""
+
+        @JavascriptInterface
+        fun abrirCorte() = runOnUiThread {
+            val uri = Cortador.ultimoSalvo ?: return@runOnUiThread aviso("Arquivo não encontrado.")
+            val tipo = contentResolver.getType(uri) ?: "video/*"
+            tentar(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+
+        @JavascriptInterface
+        fun compartilharCorte() = runOnUiThread {
+            val uri = Cortador.ultimoSalvo ?: return@runOnUiThread aviso("Arquivo não encontrado.")
+            val envio = Intent(Intent.ACTION_SEND).setType(contentResolver.getType(uri) ?: "video/*")
+                .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            tentar(Intent.createChooser(envio, "Compartilhar"))
+        }
 
         @JavascriptInterface
         fun aviso(texto: String) = runOnUiThread { Toast.makeText(this@MainActivity, texto, Toast.LENGTH_SHORT).show() }

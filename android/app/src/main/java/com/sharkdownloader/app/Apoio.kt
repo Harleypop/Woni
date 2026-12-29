@@ -32,6 +32,14 @@ object Ffmpeg {
         bibliotecas = pastas.joinToString(":")
     }
 
+    /** Abre o ffmpeg e devolve o processo (a aba Cortar lê o andamento e pode parar no meio). */
+    fun iniciar(context: Context, argumentos: List<String>): Process {
+        localizar(context)
+        return ProcessBuilder(listOf(binario!!.absolutePath) + argumentos)
+            .apply { environment()["LD_LIBRARY_PATH"] = bibliotecas!! }
+            .start()
+    }
+
     fun rodar(context: Context, argumentos: List<String>) {
         localizar(context)
         val processo = ProcessBuilder(listOf(binario!!.absolutePath) + argumentos)

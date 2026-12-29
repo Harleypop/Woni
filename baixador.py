@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.0"
+APP_VERSAO = "2.1"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -1092,7 +1092,9 @@ def rota_corte(acao, dados):
     if acao == "abrir":
         tarefa = TAREFAS.get(dados.get("id") or "")
         if tarefa:
-            arquivo = next((a for a in tarefa.arquivos if os.path.isfile(a) and not eh_imagem(a)), None)
+            midia = cortador.EXT_VIDEO + cortador.EXT_AUDIO
+            arquivo = next((a for a in tarefa.arquivos
+                            if os.path.isfile(a) and os.path.splitext(a)[1].lower().lstrip(".") in midia), None)
             if not arquivo:
                 raise cortador.ErroCorte("O arquivo deste download não está mais na pasta.")
             return cortador.abrir(arquivo)
