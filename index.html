@@ -127,6 +127,36 @@
   .botao-tema .bolinha { width: 18px; height: 18px; border-radius: 50%; background: var(--gradiente); box-shadow: 0 0 0 2px var(--painel), 0 0 0 3px var(--borda); }
   .botao-tema small { display: block; color: var(--fraco); font-size: 11px; }
 
+  .cat.acao:disabled { opacity: .4; cursor: default; background: none; color: var(--suave); }
+  .lateral-fim { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--borda); }
+  .topo { gap: 10px; padding: 14px 18px; }
+  .titulo-tela { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .titulo-tela small { font-size: 12.5px; font-weight: 400; color: var(--fraco); }
+  .espaco { flex: 1; }
+  .tam-capa { display: flex; align-items: center; gap: 6px; color: var(--fraco); }
+  .tam-capa input { width: 90px; accent-color: var(--destaque); }
+  .vista { display: flex; background: var(--linha); border: 1px solid var(--borda); border-radius: 9px; padding: 2px; }
+  .vista button { border: 0; background: none; color: var(--fraco); width: 30px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
+  .vista button svg { width: 16px; height: 16px; }
+  .vista button[aria-pressed="true"] { background: var(--painel); color: var(--texto); box-shadow: var(--sombra-cartao); }
+  .topo .busca { width: 200px; flex: 0 1 200px; margin-left: 0; }
+  .topo .adicionar { margin-right: 0; }
+  @media (max-width: 1020px) { .titulo-tela small { display: none; } .topo .busca { flex-basis: 150px; width: 150px; } .tam-capa input { width: 70px; } }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--capa, 210px), 1fr)); gap: 16px; padding: 8px 10px 16px; align-content: start; }
+  .grade[hidden] { display: none; }
+  .cartao { min-width: 0; border-radius: 12px; padding: 6px; cursor: default; border: 1px solid transparent; }
+  .cartao:hover { background: var(--hover); }
+  .cartao.sel { background: var(--selecao); border-color: color-mix(in srgb, var(--destaque) 45%, transparent); }
+  .cartao .cc { position: relative; aspect-ratio: 16/9; border-radius: 9px; overflow: hidden; background: var(--linha); display: grid; place-items: center; color: var(--fraco); }
+  .cartao .cc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cartao .cc > svg { width: 34%; height: 34%; max-width: 48px; max-height: 48px; }
+  .cartao .selo { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.65); color: #fff; }
+  .cartao .selo.erro { background: #d33a3a; }
+  .cartao .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.4); }
+  .cartao .bar i { display: block; height: 100%; background: var(--gradiente); }
+  .cartao .t { margin-top: 8px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cartao .s { font-size: 12px; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cartao.erro .s { color: #e5484d; }
   /* ---------- área principal (cartão flutuante) */
   main { position: relative; z-index: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 12px 12px 0 0;
     background: var(--painel); border: 1px solid var(--borda); border-radius: 16px; box-shadow: var(--sombra-cartao); overflow: hidden; }
@@ -445,6 +475,9 @@
     <symbol id="i-fim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3v16h-3M11 12H4m3-3-3 3 3 3"/></symbol>
     <symbol id="i-voltar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="i-baixar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-grade" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
+    <symbol id="i-imagem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></symbol>
   </defs>
 </svg>
 
@@ -464,31 +497,30 @@
   <button class="cat" data-filtro="erros"><svg><use href="#i-erro"/></svg>Com erro<span class="n"></span></button>
   <div class="titulo-sec">Ferramentas</div>
   <button class="cat" data-tela="cortar"><svg><use href="#i-tesoura"/></svg>Cortar vídeo</button>
+  <div class="titulo-sec">Ações</div>
+  <button class="cat acao" id="b-parar" disabled title="Parar os selecionados"><svg><use href="#i-parar"/></svg>Parar</button>
+  <button class="cat acao" id="b-parar-todos" disabled title="Parar todos"><svg><use href="#i-parar-todos"/></svg>Parar todos</button>
+  <button class="cat acao" id="b-repetir" disabled title="Tenta de novo os selecionados que deram erro ou foram parados"><svg><use href="#i-repetir"/></svg>Tentar de novo</button>
+  <button class="cat acao" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg>Remover</button>
   <div class="lateral-fim">
-    <button class="botao-tema" type="button" id="b-tema" title="Trocar as cores do programa">
-      <span class="bolinha"></span><span>Tema<small id="nome-tema-atual"></small></span>
-      <svg style="margin-left:auto;color:var(--fraco)"><use href="#i-paleta"/></svg>
-    </button>
+    <button class="cat acao" id="b-pasta" title="Abrir a pasta dos downloads"><svg><use href="#i-pasta"/></svg>Abrir pasta</button>
+    <button class="cat acao" id="b-ajustes" title="Ajustes (tema, idioma, qualidade)"><svg><use href="#i-ajustes"/></svg>Ajustes</button>
   </div>
 </aside>
 
 <main>
-  <div class="ferramentas">
+  <div class="ferramentas topo">
+    <h1 class="titulo-tela"><span id="titulo-filtro">Todos</span><small id="titulo-qtd"></small></h1>
+    <div class="espaco"></div>
+    <div class="tam-capa" id="tam-capa-caixa" title="Tamanho das miniaturas"><svg><use href="#i-imagem"/></svg><input type="range" id="tam-capa" min="1" max="5" step="1"></div>
+    <div class="vista" role="group">
+      <button type="button" data-vista="grade" title="Grade"><svg><use href="#i-grade"/></svg></button>
+      <button type="button" data-vista="lista" title="Lista"><svg><use href="#i-lista"/></svg></button>
+    </div>
+    <label class="busca"><svg><use href="#i-busca"/></svg><input type="text" id="busca" placeholder="Buscar" spellcheck="false"></label>
     <button class="adicionar" id="b-adicionar" title="Adicionar link (Ctrl+N)">
-      <svg><use href="#i-link"/></svg>Adicionar link<span class="mais"><svg><use href="#i-mais"/></svg></span>
+      <svg><use href="#i-mais"/></svg>Adicionar link
     </button>
-    <div class="grupo-ferr">
-    <button class="ferr" id="b-parar" disabled title="Parar os selecionados"><svg><use href="#i-parar"/></svg><span>Parar</span></button>
-    <button class="ferr" id="b-parar-todos" disabled title="Parar todos"><svg><use href="#i-parar-todos"/></svg><span>Parar todos</span></button>
-    <button class="ferr" id="b-repetir" disabled title="Tenta de novo os selecionados que deram erro ou foram parados"><svg><use href="#i-repetir"/></svg><span>Tentar de novo</span></button>
-    </div>
-    <div class="grupo-ferr">
-    <button class="ferr" id="b-pasta" title="Abrir a pasta dos downloads"><svg><use href="#i-pasta"/></svg><span>Abrir pasta</span></button>
-    <button class="ferr" id="b-cortar" title="Cortar o vídeo selecionado (ou abrir um do PC)"><svg><use href="#i-tesoura"/></svg><span>Cortar</span></button>
-    <button class="ferr" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg><span>Remover</span></button>
-    <button class="ferr" id="b-ajustes" title="Ajustes"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
-    </div>
-    <label class="busca"><svg><use href="#i-busca"/></svg><input type="text" id="busca" placeholder="Buscar na lista" spellcheck="false"></label>
   </div>
   <div class="faixas">
     <div class="faixa" id="faixa-link" hidden>
@@ -512,6 +544,7 @@
     </div>
   </div>
   <div class="tabela-wrap">
+    <div class="grade" id="grade" hidden></div>
     <table>
       <thead>
         <tr>
@@ -545,7 +578,7 @@
           <button class="botao" type="submit">Abrir</button>
         </form>
         <div class="ed-recentes" id="ed-recentes" hidden>
-          <span class="rotulo">Baixados recentemente</span>
+          <span class="rotulo">Galeria: baixados e abertos no Woni</span>
           <div class="ed-grade" id="ed-grade"></div>
         </div>
       </div>
@@ -843,7 +876,7 @@ const PADRAO = {
   audioFormato: "mp3", bitrate: "320", pasta: "", playlist: false, cookies: "",
   simultaneos: 3, detectar: true,
   capaAudio: true, limite: "0", playlistMax: "0", notificar: true, bandeja: true,
-  tema: "oceano", aparencia: "sistema", idioma: "auto", corteModo: "preciso", corteSom: true
+  tema: "oceano", aparencia: "sistema", idioma: "auto", corteModo: "preciso", corteSom: true, vista: "grade", capa: 3
 };
 const CHAVE = "woni:ajustes";
 const CHAVE_ANTIGA = "shark-downloader:ajustes";  // nome até a 1.7
@@ -896,7 +929,6 @@ function aplicarTema() {
   let modo = NOMES_APARENCIA[ajustes.aparencia] ? ajustes.aparencia : "sistema";
   if (modo === "sistema") modo = escuroDoSistema.matches ? "escuro" : "claro";
   raiz.dataset.tema = tema; raiz.dataset.modo = modo;
-  $("#nome-tema-atual").textContent = NOMES_TEMA[tema] + " · " + (NOMES_APARENCIA[ajustes.aparencia] || NOMES_APARENCIA.sistema);
 }
 escuroDoSistema.addEventListener("change", aplicarTema);
 let idiomaPintado = null;
@@ -1006,7 +1038,6 @@ document.addEventListener("paste", e => {
 // ---------- ações
 $("#b-adicionar").onclick = () => abrirAdicionar();
 $("#b-ajustes").onclick = () => { pintar(); abrir("#j-ajustes"); };
-$("#b-tema").onclick = () => { mostrarAba("aparencia"); $("#b-ajustes").onclick(); };
 // ---------- qualidades do link (só para o download da janela aberta)
 let formatos = null, formatosUrl = "", escolhido = null;
 function limparQualidades() {
@@ -1128,14 +1159,24 @@ const FILTROS = {
   andamento: t => ATIVOS.has(t.estado), concluidos: t => t.estado === "ok",
   erros: t => t.estado === "erro" || t.estado === "parado",
 };
-$$(".cat").forEach(b => b.onclick = () => {
-  $$(".cat").forEach(x => x.setAttribute("aria-current", String(x === b)));
+$$(".cat:not(.acao)").forEach(b => b.onclick = () => {
+  $$(".cat:not(.acao)").forEach(x => x.setAttribute("aria-current", String(x === b)));
   if (b.dataset.tela) { mostrarTela(b.dataset.tela); return; }
   filtro = b.dataset.filtro;  // antes de mostrarTela, que marca a categoria pelo filtro atual
   mostrarTela("lista");
   desenhar();
 });
 $("#busca").addEventListener("input", () => desenhar());
+const TAM_CAPA = [0, 150, 180, 220, 280, 360];
+function pintarVista() {
+  $$(".vista button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vista === ajustes.vista)));
+  $("#tam-capa").value = ajustes.capa;
+  $("#tam-capa-caixa").style.visibility = ajustes.vista === "grade" ? "" : "hidden";
+  $("#grade").style.setProperty("--capa", TAM_CAPA[ajustes.capa] + "px");
+}
+$$(".vista button").forEach(b => b.onclick = () => { ajustes.vista = b.dataset.vista; salvar(); pintarVista(); desenhar(); });
+$("#tam-capa").addEventListener("input", e => { ajustes.capa = +e.target.value; salvar(); pintarVista(); });
+pintarVista();
 
 // ---------- formatação
 function bytes(b, sufixo = "") {
@@ -1201,6 +1242,12 @@ function desenhar() {
   const visiveis = tarefas.filter(FILTROS[filtro]).filter(t =>
     !termo || (t.titulo + " " + t.url + " " + t.arquivos.join(" ")).toLowerCase().includes(termo));
   const tb = $("#lista"); tb.replaceChildren();
+  const emGrade = ajustes.vista === "grade";
+  $("table").hidden = emGrade; $("#grade").hidden = !emGrade || !tarefas.length;
+  const nomeFiltro = $(`.cat[data-filtro="${filtro}"]`);
+  $("#titulo-filtro").textContent = nomeFiltro ? nomeFiltro.childNodes[1].textContent.trim() : "";
+  $("#titulo-qtd").textContent = visiveis.length === 1 ? "1 item" : visiveis.length + " itens";
+  if (emGrade) { desenharGrade(visiveis); $("#vazio").hidden = tarefas.length > 0; contadores(visiveis); return; }
   for (const t of visiveis) {
     const tr = el("tr", t.estado + (selecionados.has(t.id) ? " sel" : ""));
     tr.dataset.id = t.id;
@@ -1239,6 +1286,37 @@ function desenhar() {
   $("#vazio").hidden = tarefas.length > 0;
   contadores(visiveis);
 }
+function desenharGrade(visiveis) {
+  const g = $("#grade"); g.replaceChildren();
+  for (const t of visiveis) {
+    const c = el("div", "cartao " + t.estado + (selecionados.has(t.id) ? " sel" : ""));
+    c.dataset.id = t.id;
+    const cc = el("div", "cc");
+    if (t.miniatura && !capasRuins.has(t.miniatura)) {
+      const img = el("img"); img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = t.miniatura;
+      img.onerror = () => { capasRuins.add(t.miniatura); cc.replaceChildren(icone(ICONES[tipo(t)])); };
+      cc.append(img);
+    } else cc.append(icone(ICONES[tipo(t)]));
+    const ativo = ATIVOS.has(t.estado);
+    if (t.estado !== "ok") {
+      const selo = el("span", "selo" + (t.estado === "erro" ? " erro" : ""),
+        t.estado === "erro" ? "Erro" : t.estado === "parado" ? "Parado" : t.estado === "fila" ? "Na fila" :
+        t.estado === "processando" ? "Processando…" : `${t.porcentagem.toFixed(0)}%`);
+      cc.append(selo);
+    }
+    if (ativo) { const b = el("div", "bar"), i = el("i"); i.style.width = (t.estado === "processando" ? 100 : t.porcentagem) + "%"; b.append(i); cc.append(b); }
+    const temTitulo = t.titulo && t.titulo !== t.url;
+    const titulo = temTitulo ? t.titulo : (t.arquivos.length ? t.arquivos.join(", ") : t.url);
+    const sub = t.estado === "erro" ? t.erro : t.estado === "baixando"
+      ? [bytes(t.velocidade, "/s"), tempo(t.eta)].filter(Boolean).join(" · ")
+      : [NOMES_MODO[t.modo], site(t.url), bytes(t.tamanho)].filter(Boolean).join(" · ");
+    const tt = el("div", "t", titulo); const ss = el("div", "s", sub);
+    if (!temTitulo) tt.dataset.semTraducao = "";
+    c.title = t.estado === "erro" ? t.erro + (t.detalhe ? "\n\n" + t.detalhe : "") + "\n\n" + t.url : titulo + "\n\n" + t.url;
+    c.append(cc, tt, ss);
+    g.append(c);
+  }
+}
 function contadores(visiveis) {
   $$(".cat[data-filtro]").forEach(b => {
     const n = tarefas.filter(FILTROS[b.dataset.filtro]).length;
@@ -1261,8 +1339,8 @@ function contadores(visiveis) {
   const vel = baixando.reduce((s, t) => s + (t.velocidade || 0), 0);
   $("#rodape-vel").textContent = vel ? "↓ " + bytes(vel, "/s") : "";
 }
-$("#lista").addEventListener("click", e => {
-  const tr = e.target.closest("tr"); if (!tr) return;
+$(".tabela-wrap").addEventListener("click", e => {
+  const tr = e.target.closest("[data-id]"); if (!tr) return;
   const id = tr.dataset.id;
   if (e.target.type === "checkbox" || e.ctrlKey || e.metaKey) {
     selecionados.has(id) ? selecionados.delete(id) : selecionados.add(id);
@@ -1271,8 +1349,8 @@ $("#lista").addEventListener("click", e => {
   }
   desenhar();
 });
-$("#lista").addEventListener("dblclick", e => {
-  const tr = e.target.closest("tr"); if (!tr) return;
+$(".tabela-wrap").addEventListener("dblclick", e => {
+  const tr = e.target.closest("[data-id]"); if (!tr) return;
   const t = tarefas.find(x => x.id === tr.dataset.id);
   if (!t) return;
   if (t.estado === "erro" || t.estado === "parado") { api("/api/repetir", { ids: [t.id] }).then(atualizarLista); return; }
@@ -1392,7 +1470,7 @@ function mostrarTela(nova) {
   tela = nova;
   $("main").dataset.tela = nova;
   $("#editor").hidden = nova !== "cortar";
-  $$(".cat").forEach(x => x.setAttribute("aria-current", String(nova === "cortar" ? x.dataset.tela === "cortar" : x.dataset.filtro === filtro)));
+  $$(".cat:not(.acao)").forEach(x => x.setAttribute("aria-current", String(nova === "cortar" ? x.dataset.tela === "cortar" : x.dataset.filtro === filtro)));
   if (nova === "cortar") pintarRecentes(); else video.pause();
 }
 function relogio(s) {
@@ -1412,8 +1490,16 @@ function lerRelogio(txt) {
 const EXT_MIDIA = /\.(mp4|mkv|webm|mov|avi|m4v|wmv|flv|ts|mts|m2ts|3gp|mpg|mpeg|ogv|mp3|m4a|aac|opus|ogg|wav|flac|wma)$/i;
 function pintarRecentes() {
   if (ed.arq) return;
-  const lista = tarefas.filter(t => t.estado === "ok" && t.arquivos.some(a => EXT_MIDIA.test(a))).slice(0, 8);
+  const lista = tarefas.filter(t => t.estado === "ok" && t.arquivos.some(a => EXT_MIDIA.test(a)));
   const grade = $("#ed-grade"); grade.replaceChildren();
+  for (const imp of importados()) {
+    const b = el("button"); b.type = "button";
+    const capa = el("span", "capa"); capa.append(icone("#i-pasta"));
+    const t = el("span", "t", imp.nome); t.dataset.semTraducao = "";
+    b.append(capa, t); b.title = imp.caminho;
+    b.onclick = () => abrirNoEditor({ caminho: imp.caminho });
+    grade.append(b);
+  }
   for (const t of lista) {
     const b = el("button"); b.type = "button";
     const capa = el("span", "capa");
@@ -1427,7 +1513,7 @@ function pintarRecentes() {
     b.onclick = () => abrirNoEditor({ id: t.id });
     grade.append(b);
   }
-  $("#ed-recentes").hidden = !lista.length;
+  $("#ed-recentes").hidden = !grade.children.length;
   $("#ed-caminho").hidden = !!info.nativo;
 }
 async function abrirNoEditor(origem) {
@@ -1440,11 +1526,19 @@ async function abrirNoEditor(origem) {
     toast(err.message, 5000);
   }
 }
+function importados() { try { return JSON.parse(localStorage.getItem("woni:importados")) || []; } catch { return []; } }
+function lembrarImportado(arq) {
+  if (!arq.pasta || tarefas.some(t => t.arquivos.some(a => a.endsWith(arq.nome)))) return;
+  const caminho = arq.pasta.replace(/[\\/]$/, "") + (arq.pasta.includes("\\") ? "\\" : "/") + arq.nome;
+  const l = importados().filter(x => x.caminho !== caminho); l.unshift({ caminho, nome: arq.nome });
+  try { localStorage.setItem("woni:importados", JSON.stringify(l.slice(0, 30))); } catch {}
+}
 function carregarNoEditor(arq) {
+  lembrarImportado(arq);
   mostrarTela("cortar");
   ed.arq = arq; ed.dur = arq.duracao || 0; ed.ini = 0; ed.fim = ed.dur; ed.previa = false; ed.minis++;
   ed.trabalho = null; ed.ateFim = null;
-  $("#ed-vazio").hidden = true; $("#ed-area").hidden = false;
+  $("#ed-vazio").hidden = true; $("#ed-area").hidden = false; pintarVoltar();
   $("#ed-titulo").textContent = arq.nome;
   $("#ed-info").textContent = [relogio(ed.dur).replace(/\.\d$/, ""), arq.largura ? `${arq.largura}×${arq.altura}` : (arq.video ? "" : "só áudio"), bytes(arq.tamanho)].filter(Boolean).join(" · ");
   $("#ed-so-audio").hidden = arq.video;
@@ -1645,11 +1739,16 @@ $("#ed-salvar").onclick = async () => {
 $("#ed-abrir").onclick = () => abrirNoEditor();
 $("#ed-abrir-2").onclick = () => abrirNoEditor();
 $("#ed-caminho").addEventListener("submit", e => { e.preventDefault(); const c = $("#ed-caminho-txt").value.trim(); if (c) abrirNoEditor({ caminho: c }); });
-$("#ed-voltar").onclick = () => mostrarTela("lista");
-$("#b-cortar").onclick = () => {
-  const sel = tarefas.find(t => selecionados.has(t.id) && t.estado === "ok" && t.arquivos.some(a => EXT_MIDIA.test(a)));
-  if (sel) abrirNoEditor({ id: sel.id }); else mostrarTela("cortar");
-};
+function voltarCortar() {
+  if (!ed.arq) { mostrarTela("lista"); return; }
+  if (ed.trabalho) { toast("Espere o corte terminar ou pare antes de voltar"); return; }
+  video.pause(); video.removeAttribute("src"); video.load();
+  ed.arq = null; $("#ed-area").hidden = true; $("#ed-vazio").hidden = false;
+  $("#ed-titulo").textContent = "Cortar vídeo"; $("#ed-info").textContent = "Abra um vídeo para começar";
+  pintarVoltar(); pintarRecentes();
+}
+function pintarVoltar() { $("#ed-voltar span").textContent = ed.arq ? "Galeria" : "Downloads"; $("#ed-voltar").title = ed.arq ? "Voltar para a galeria do Cortar" : "Voltar para a lista de downloads"; }
+$("#ed-voltar").onclick = voltarCortar;
 pintar(); desenhar(); atualizarLista();
 </script>
 </body>
