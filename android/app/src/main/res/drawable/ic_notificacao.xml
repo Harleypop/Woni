@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone da notificação em vetor (o Android pinta de branco/cinza sozinho). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="256" android:viewportHeight="256">
+    <path android:pathData="M40,52 L84,184 L128,100 L172,184 L216,52"
+        android:strokeColor="#FFFFFF" android:strokeWidth="34"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M68,206 h120 a12,12 0 0 1 0,24 h-120 a12,12 0 0 1 0,-24 z" android:fillColor="#FFFFFF" />
+</vector>

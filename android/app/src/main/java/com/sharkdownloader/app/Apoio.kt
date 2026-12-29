@@ -12,7 +12,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Roda o ffmpeg que vem com o youtubedl-android (usado no modo mudo e nos GIFs do X). */
+/** Roda o ffmpeg que vem com o youtubedl-android (usado nos modos mudo e GIF). */
 object Ffmpeg {
     private var binario: File? = null
     private var bibliotecas: String? = null

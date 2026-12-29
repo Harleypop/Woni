@@ -273,6 +273,11 @@
   .menu-idiomas button[data-valor="auto"] { border-bottom: 1px solid var(--borda); border-radius: 9px 9px 0 0; margin-bottom: 4px; }
   .menu-idiomas .marca { width: 18px; height: 18px; flex: none; visibility: hidden; }
   .menu-idiomas button[aria-pressed="true"] .marca { visibility: visible; }
+  /* modos de download: quatro botões iguais com ícone, para o GIF ficar à vista */
+  .segmentado.modos-baixar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .modos-baixar button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px 8px; min-width: 0; }
+  .modos-baixar svg { width: 20px; height: 20px; }
+  .modos-baixar span { font-size: 13px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -314,12 +319,14 @@
       <button class="botao" type="button" id="colar">Colar</button>
     </div>
     <div class="espaco"></div>
-    <div class="segmentado" data-chave="modo">
-      <button type="button" data-valor="auto">Auto</button>
-      <button type="button" data-valor="audio">Áudio</button>
-      <button type="button" data-valor="mudo">Mudo</button>
+    <div class="segmentado modos-baixar" data-chave="modo">
+      <button type="button" data-valor="auto"><svg><use href="#i-video"/></svg><span>Auto</span></button>
+      <button type="button" data-valor="audio"><svg><use href="#i-audio"/></svg><span>Áudio</span></button>
+      <button type="button" data-valor="mudo"><svg><use href="#i-mudo"/></svg><span>Mudo</span></button>
+      <button type="button" data-valor="gif"><svg><use href="#i-gif"/></svg><span>GIF</span></button>
     </div>
     <div class="resumo" id="resumo"></div>
+    <div class="dica" id="dica-gif" hidden>Transforma o vídeo em GIF. Para escolher o trecho, toque em "Legenda e trecho"; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.</div>
     <div class="extras">
       <button class="botao mini" type="button" id="ver-qualidades">Ver qualidades</button>
       <button class="botao mini" type="button" id="mais-opcoes" aria-expanded="false">Legenda e trecho</button>
@@ -513,12 +520,6 @@
       </div>
     </div>
     <div>
-      <span class="rotulo">GIFs do Twitter/X</span>
-      <div class="segmentado" data-chave="gif">
-        <button data-valor="true">converter em .gif</button><button data-valor="false">manter vídeo</button>
-      </div>
-    </div>
-    <div>
       <span class="rotulo">Playlist</span>
       <div class="segmentado" data-chave="playlist">
         <button data-valor="false">só o vídeo</button><button data-valor="true">playlist inteira</button>
@@ -580,7 +581,7 @@
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
-  audioFormato: "mp3", bitrate: "320", gif: true, playlist: false, simultaneos: 2, detectar: true,
+  audioFormato: "mp3", bitrate: "320", playlist: false, simultaneos: 2, detectar: true,
   legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
   limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true,
   tema: "oceano", aparencia: "sistema", idioma: "auto"
@@ -610,6 +611,7 @@ function json(s, padrao) { try { return JSON.parse(s); } catch { return padrao; 
 function decodificar(v) { return v === "true" ? true : v === "false" ? false : v; }
 const NOMES_Q = { max: "máx", "4k": "4K" };
 function resumo() {
+  if (ajustes.modo === "gif") return "GIF: até 480 px, 15 quadros por segundo.";
   if (ajustes.modo === "audio")
     return `Só o som: ${ajustes.audioFormato}${ajustes.audioFormato === "melhor" ? "" : ", " + ajustes.bitrate + "k"}.`;
   const q = NOMES_Q[ajustes.qualidade] || ajustes.qualidade + "p";
@@ -667,7 +669,8 @@ function pintar() {
   });
   $("#dica-webm").hidden = !(ajustes.formato === "webm" && ajustes.codec === "h264");
   $("#resumo").textContent = resumo();
-  $("#linha-legendas").hidden = ajustes.modo === "audio";
+  $("#linha-legendas").hidden = ajustes.modo === "audio" || ajustes.modo === "gif";
+  $("#dica-gif").hidden = ajustes.modo !== "gif";
   pintarQualidades();
 }
 $$("[data-chave]").forEach(g => g.addEventListener("click", e => {
@@ -766,7 +769,7 @@ function extrasDoDownload(url) {
   const extras = {};
   if (escolhido && formatosUrl === url) {
     if (ajustes.modo === "audio" && escolhido.tipo === "audio") extras.formatoEscolhido = escolhido.format;
-    else if (ajustes.modo === "mudo" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
+    else if ((ajustes.modo === "mudo" || ajustes.modo === "gif") && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.formatMudo;
     else if (ajustes.modo === "auto" && escolhido.tipo === "video") extras.formatoEscolhido = escolhido.format;
   }
   const inicio = $("#corte-inicio").value.trim(), fim = $("#corte-fim").value.trim();
@@ -839,7 +842,7 @@ $("#chips").addEventListener("click", e => {
   desenhar();
 });
 const ICONES = { video: "#i-video", audio: "#i-audio", mudo: "#i-mudo", gif: "#i-gif" };
-const NOMES_MODO = { auto: "vídeo", audio: "áudio", mudo: "mudo" };
+const NOMES_MODO = { auto: "vídeo", audio: "áudio", mudo: "mudo", gif: "gif" };
 function bytes(b) {
   if (!b) return "";
   const u = ["B", "KB", "MB", "GB"]; let i = 0;

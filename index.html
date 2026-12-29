@@ -321,6 +321,15 @@
   .menu-idiomas button[data-valor="auto"] { border-bottom: 1px solid var(--borda); border-radius: 9px 9px 0 0; margin-bottom: 4px; }
   .menu-idiomas .marca { width: 18px; height: 18px; flex: none; visibility: hidden; }
   .menu-idiomas button[aria-pressed="true"] .marca { visibility: visible; }
+  /* modos de download: quatro cartões iguais com ícone, para o GIF ficar à vista */
+  .modos-baixar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .modos-baixar button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 12px; background: var(--linha); color: var(--texto); text-align: left; cursor: pointer; }
+  .modos-baixar button:hover { border-color: color-mix(in srgb, var(--destaque) 45%, var(--borda)); }
+  .modos-baixar button[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque-suave); box-shadow: 0 0 0 1px var(--destaque) inset; }
+  .modos-baixar svg { width: 20px; height: 20px; margin-bottom: 4px; color: var(--suave); }
+  .modos-baixar button[aria-pressed="true"] svg { color: var(--destaque); }
+  .modos-baixar b { font-weight: 600; font-size: 13.5px; }
+  .modos-baixar small { font-size: 12px; color: var(--fraco); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -463,11 +472,11 @@
       </div>
       <div>
         <span class="rotulo">Modo</span>
-        <div class="segmentado" data-chave="modo">
-          <button type="button" data-valor="auto">Auto (vídeo + áudio)</button>
-          <button type="button" data-valor="audio">Áudio (só o som)</button>
-          <button type="button" data-valor="mudo">Mudo (vídeo sem som)</button>
-          <button type="button" data-valor="gif">GIF (animado)</button>
+        <div class="modos-baixar" data-chave="modo">
+          <button type="button" data-valor="auto"><svg><use href="#i-video"/></svg><b>Auto</b><small>vídeo + áudio</small></button>
+          <button type="button" data-valor="audio"><svg><use href="#i-audio"/></svg><b>Áudio</b><small>só o som</small></button>
+          <button type="button" data-valor="mudo"><svg><use href="#i-mudo"/></svg><b>Mudo</b><small>vídeo sem som</small></button>
+          <button type="button" data-valor="gif"><svg><use href="#i-gif"/></svg><b>GIF</b><small>animado</small></button>
         </div>
         <div class="dica" id="dica-gif" hidden>Transforma o vídeo em GIF (até 480 px, 15 quadros por segundo). Escolha um trecho abaixo; sem trecho, vídeos com mais de 30 s viram GIF só dos primeiros 30 s.</div>
       </div>
@@ -624,13 +633,6 @@
           </div>
         </div>
         <div>
-          <span class="rotulo">GIFs do Twitter/X (no modo Auto)</span>
-          <div class="segmentado" data-chave="gif">
-            <button data-valor="true">converter em .gif</button><button data-valor="false">manter vídeo</button>
-          </div>
-          <div class="dica">Só para os GIFs animados do X. Para transformar qualquer vídeo em GIF, escolha o modo GIF em "Adicionar link".</div>
-        </div>
-        <div>
           <span class="rotulo">Playlist</span>
           <div class="segmentado" data-chave="playlist">
             <button data-valor="false">só o vídeo do link</button><button data-valor="true">baixar a playlist inteira</button>
@@ -754,7 +756,7 @@
 <script>
 const PADRAO = {
   modo: "auto", qualidade: "1080", codec: "h264", formato: "auto",
-  audioFormato: "mp3", bitrate: "320", pasta: "", gif: true, playlist: false, cookies: "",
+  audioFormato: "mp3", bitrate: "320", pasta: "", playlist: false, cookies: "",
   simultaneos: 3, detectar: true,
   legendas: "nao", legendasIdioma: "pt", legendasAuto: true, capaAudio: true,
   limite: "0", playlistMax: "0", telegramQuantos: "20", notificar: true, bandeja: true,

@@ -151,7 +151,7 @@ class Baixador(private val context: Context, private val t: Tarefa) {
     }
 
     private fun sufixo(): String {
-        var s = if (t.modo == "mudo") " (mudo)" else ""
+        var s = when (t.modo) { "mudo" -> " (mudo)"; "gif" -> " (gif)"; else -> "" }
         val (inicio, fim) = corte
         if (inicio != null || fim != null) s += " (trecho ${rotulo(inicio ?: 0.0)}-${fim?.let { rotulo(it) } ?: "fim"})"
         return s
@@ -183,16 +183,17 @@ class Baixador(private val context: Context, private val t: Tarefa) {
         var codec = aj.optString("codec", "h264")
         if (formato == "webm" && codec == "h264") codec = "vp9" // webm não aceita h264
 
-        if (t.modo == "auto" || t.modo == "mudo") {
+        if (t.modo == "auto" || t.modo == "mudo" || t.modo == "gif") {
             val ordem = mutableListOf<String>()
-            alturas[aj.optString("qualidade", "1080")]?.let { ordem.add("res:$it") }
+            // GIF sai com até 480 px: baixar 720p basta e economiza dados.
+            (if (t.modo == "gif") "720" else alturas[aj.optString("qualidade", "1080")])?.let { ordem.add("res:$it") }
             ordem.add(codecs[codec] ?: "vcodec:h264")
             if (codec == "h264") ordem.add("acodec:aac")
             req.addOption("-S", ordem.joinToString(","))
         }
         var f = when (t.modo) {
             "audio" -> "ba/b"
-            "mudo" -> "bv*/b"
+            "mudo", "gif" -> "bv*/b"
             else -> if (telegram) "b" else "bv*+ba/b" // o Telegram entrega um arquivo só, com vídeo e áudio
         }
         val escolhido = aj.optString("formatoEscolhido") // qualidade escolhida na lista do link
@@ -221,7 +222,7 @@ class Baixador(private val context: Context, private val t: Tarefa) {
         }
 
         val legendas = aj.optString("legendas", "nao")
-        if (!telegram && t.modo != "audio" && (legendas == "arquivo" || legendas == "embutir")) {
+        if (!telegram && t.modo != "audio" && t.modo != "gif" && (legendas == "arquivo" || legendas == "embutir")) {
             val idioma = aj.optString("legendasIdioma", "pt")
             req.addOption("--write-subs")
             req.addOption("--sub-langs", idiomas[idioma] ?: "$idioma.*")
@@ -269,8 +270,9 @@ class Baixador(private val context: Context, private val t: Tarefa) {
 
     // ---------------------------------------------------------------- depois do download
 
+    private val GIF_MAX_SEGUNDOS = 30
+
     private fun posProcessar(arquivo: File, campos: List<String>): File {
-        val extrator = campos.getOrNull(1) ?: ""
         if (t.modo == "mudo") {
             val formato = t.ajustes.optString("formato", "auto")
             val ext = if (formato in listOf("mp4", "webm", "mkv")) formato else arquivo.extension
@@ -282,17 +284,17 @@ class Baixador(private val context: Context, private val t: Tarefa) {
             destino.renameTo(final)
             return final
         }
-        if (t.modo == "auto" && extrator == "Twitter" && t.ajustes.optBoolean("gif", true)) {
-            val duracao = campos.getOrNull(2)?.toDoubleOrNull() ?: 0.0
-            val semAudio = campos.getOrNull(3).let { it == null || it == "none" || it == "NA" }
-            if (semAudio && duracao > 0 && duracao < 60) {
-                val gif = File(arquivo.parentFile, arquivo.nameWithoutExtension + ".gif")
-                Ffmpeg.rodar(context, listOf("-y", "-v", "error", "-i", arquivo.absolutePath, "-vf",
-                    "fps=15,scale='min(480,iw)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
-                    "-loop", "0", gif.absolutePath))
-                arquivo.delete()
-                return gif
-            }
+        if (t.modo == "gif") {
+            // Sem trecho escolhido, só os primeiros 30 s viram GIF (um GIF longo fica enorme).
+            val (inicio, fim) = corte
+            val limite = if (inicio == null && fim == null) listOf("-t", GIF_MAX_SEGUNDOS.toString()) else emptyList()
+            val gif = File(arquivo.parentFile, arquivo.nameWithoutExtension + ".gif")
+            Ffmpeg.rodar(context, listOf("-y", "-v", "error", "-i", arquivo.absolutePath) + limite + listOf("-vf",
+                "fps=15,scale='min(480,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5",
+                "-an", "-loop", "0", gif.absolutePath))
+            if (!gif.exists() || gif.length() == 0L) throw ErroExplicado("Não consegui transformar esse vídeo em GIF.")
+            arquivo.delete()
+            return gif
         }
         return arquivo
     }
