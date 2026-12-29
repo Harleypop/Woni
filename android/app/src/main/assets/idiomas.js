@@ -116,8 +116,8 @@
     "Download adicionado": ["Download added", "Descarga añadida", "Téléchargement ajouté", "Download hinzugefügt", "Download aggiunto"],
     "Área de transferência vazia": ["Clipboard is empty", "El portapapeles está vacío", "Le presse-papiers est vide", "Die Zwischenablage ist leer", "Gli appunti sono vuoti"],
     "Mude em Ajustes.": ["Change it in Settings.", "Cámbialo en Ajustes.", "Modifiable dans les Réglages.", "Änderbar in den Einstellungen.", "Puoi cambiarlo nelle Impostazioni."],
-    "Vídeo: {0}, {1}, formato {2}.": ["Video: {0}, {1}, {2} format.", "Vídeo: {0}, {1}, formato {2}.", "Vidéo : {0}, {1}, format {2}.", "Video: {0}, {1}, Format {2}.", "Video: {0}, {1}, formato {2}."],
     "Vídeo: {0}, {1}, formato {2}. Mude em Ajustes.": ["Video: {0}, {1}, {2} format. Change it in Settings.", "Vídeo: {0}, {1}, formato {2}. Cámbialo en Ajustes.", "Vidéo : {0}, {1}, format {2}. Modifiable dans les Réglages.", "Video: {0}, {1}, Format {2}. Änderbar in den Einstellungen.", "Video: {0}, {1}, formato {2}. Puoi cambiarlo nelle Impostazioni."],
+    "Vídeo: {0}, {1}, formato {2}.": ["Video: {0}, {1}, {2} format.", "Vídeo: {0}, {1}, formato {2}.", "Vidéo : {0}, {1}, format {2}.", "Video: {0}, {1}, Format {2}.", "Video: {0}, {1}, formato {2}."],
     "Áudio: {0}. Mude em Ajustes.": ["Audio: {0}. Change it in Settings.", "Audio: {0}. Cámbialo en Ajustes.", "Audio : {0}. Modifiable dans les Réglages.", "Audio: {0}. Änderbar in den Einstellungen.", "Audio: {0}. Puoi cambiarlo nelle Impostazioni."],
 
     // ---------- Ajustes: abas e aparência
