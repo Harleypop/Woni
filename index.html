@@ -127,6 +127,10 @@
   .botao-tema .bolinha { width: 18px; height: 18px; border-radius: 50%; background: var(--gradiente); box-shadow: 0 0 0 2px var(--painel), 0 0 0 3px var(--borda); }
   .botao-tema small { display: block; color: var(--fraco); font-size: 11px; }
 
+  aside { overflow: hidden; }
+  .lateral-meio { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -12px; padding: 0 12px; }
+  .lateral-meio .cat[aria-current="true"]::before { left: -12px; }
+  .marca, .lateral-fim { flex: none; }
   .cat.acao:disabled { opacity: .4; cursor: default; background: none; color: var(--suave); }
   .lateral-fim { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--borda); }
   .topo { gap: 10px; padding: 14px 18px; }
@@ -486,6 +490,7 @@
     <span class="logo"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M58 70 L92 170 L128 104 L164 170 L198 70" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="196" width="116" height="20" rx="10" fill="currentColor" opacity=".9"/></svg></span>
     <div>Woni<small>vídeos e músicas</small></div>
   </div>
+  <div class="lateral-meio">
   <div class="titulo-sec">Biblioteca</div>
   <button class="cat" data-filtro="todos" aria-current="true"><svg><use href="#i-todos"/></svg>Todos<span class="n"></span></button>
   <button class="cat sub" data-filtro="video"><svg><use href="#i-video"/></svg>Vídeo<span class="n"></span></button>
@@ -502,6 +507,7 @@
   <button class="cat acao" id="b-parar-todos" disabled title="Parar todos"><svg><use href="#i-parar-todos"/></svg>Parar todos</button>
   <button class="cat acao" id="b-repetir" disabled title="Tenta de novo os selecionados que deram erro ou foram parados"><svg><use href="#i-repetir"/></svg>Tentar de novo</button>
   <button class="cat acao" id="b-remover" disabled title="Remove da lista os selecionados (os arquivos continuam na pasta)"><svg><use href="#i-limpar"/></svg>Remover</button>
+  </div>
   <div class="lateral-fim">
     <button class="cat acao" id="b-pasta" title="Abrir a pasta dos downloads"><svg><use href="#i-pasta"/></svg>Abrir pasta</button>
     <button class="cat acao" id="b-ajustes" title="Ajustes (tema, idioma, qualidade)"><svg><use href="#i-ajustes"/></svg>Ajustes</button>

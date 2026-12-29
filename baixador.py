@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.5"
+APP_VERSAO = "2.6"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
