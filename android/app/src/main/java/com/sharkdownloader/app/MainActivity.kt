@@ -135,6 +135,42 @@ class MainActivity : Activity() {
             put("pasta", "Download/${Publicador.SUBPASTA}")
         }.toString()
 
+        /** Procura no GitHub uma versão nova do app (roda fora da thread principal). */
+        @JavascriptInterface
+        fun procurarAtualizacao(): String = try {
+            val con = java.net.URL("https://api.github.com/repos/Harleypop/woni/releases?per_page=30")
+                .openConnection() as java.net.HttpURLConnection
+            con.connectTimeout = 10000; con.readTimeout = 15000
+            con.setRequestProperty("Accept", "application/vnd.github+json")
+            con.setRequestProperty("User-Agent", "Woni-Android")
+            val lista = JSONArray(con.inputStream.bufferedReader().use { it.readText() })
+            val atual = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+            val numAtual = atual.substringAfterLast('.').toIntOrNull() ?: 0
+            var achou: JSONObject? = null
+            for (i in 0 until lista.length()) {
+                val r = lista.getJSONObject(i)
+                val tag = r.optString("tag_name")
+                if (!tag.startsWith("android-v") || r.optBoolean("draft") || r.optBoolean("prerelease")) continue
+                achou = r; break
+            }
+            if (achou == null) JSONObject().put("ok", true).put("nova", false).put("atual", atual).toString()
+            else {
+                val tag = achou.getString("tag_name")
+                val num = tag.substringAfterLast('.').toIntOrNull() ?: 0
+                val abi = if (Build.SUPPORTED_ABIS.firstOrNull() == "armeabi-v7a") "armeabi-v7a" else "arm64-v8a"
+                var apk = achou.optString("html_url")
+                val assets = achou.optJSONArray("assets") ?: JSONArray()
+                for (j in 0 until assets.length()) {
+                    val a = assets.getJSONObject(j)
+                    if (a.optString("name").contains(abi)) apk = a.optString("browser_download_url")
+                }
+                JSONObject().put("ok", true).put("nova", num > numAtual).put("atual", atual)
+                    .put("versao", tag.removePrefix("android-v")).put("url", apk).toString()
+            }
+        } catch (e: Exception) {
+            JSONObject().put("ok", false).put("erro", e.message ?: "sem conexão").toString()
+        }
+
         @JavascriptInterface
         fun tarefas(): String = Gerenciador.lista()
 
