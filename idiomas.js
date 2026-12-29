@@ -241,6 +241,7 @@
     "Só o som: {0}.": ["Sound only: {0}.", "Solo el sonido: {0}.", "Son seulement : {0}.", "Nur Ton: {0}.", "Solo il suono: {0}."],
     "Vídeo com som: {0}.": ["Video with sound: {0}.", "Vídeo con sonido: {0}.", "Vidéo avec son : {0}.", "Video mit Ton: {0}.", "Video con audio: {0}."],
     "Vídeo sem som: {0}.": ["Video without sound: {0}.", "Vídeo sin sonido: {0}.", "Vidéo sans son : {0}.", "Video ohne Ton: {0}.", "Video senza audio: {0}."],
+    "O Windows não deixou trocar os arquivos do Woni. Feche o Woni e tente de novo, ou instale pelo Woni-Setup.exe.": ["Windows didn't allow replacing Woni's files. Close Woni and try again, or install with Woni-Setup.exe.", "Windows no permitió reemplazar los archivos de Woni. Cierra Woni e inténtalo de nuevo, o instala con Woni-Setup.exe.", "Windows n'a pas permis de remplacer les fichiers de Woni. Fermez Woni et réessayez, ou installez avec Woni-Setup.exe.", "Windows hat das Ersetzen der Woni-Dateien nicht erlaubt. Schließe Woni und versuche es erneut oder installiere mit Woni-Setup.exe.", "Windows non ha permesso di sostituire i file di Woni. Chiudi Woni e riprova, oppure installa con Woni-Setup.exe."],
     // ---------- aba Cortar
     "Ferramentas": ["Tools", "Herramientas", "Outils", "Werkzeuge", "Strumenti"],
     "Cortar vídeo": ["Trim video", "Recortar video", "Couper une vidéo", "Video schneiden", "Taglia video"],

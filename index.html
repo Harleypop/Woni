@@ -1303,6 +1303,7 @@ api("/api/info").then(i => {
   enviarPreferencias();
   setTimeout(verificarApp, 2500);
   $("#sem-ffmpeg").hidden = i.ffmpeg && i.ffprobe;
+  if (i.erroAtualizacao) toast(i.erroAtualizacao, 9000);
   pintar();
   verificarLinkCopiado();
   setTimeout(verificarYtdlp, 1500);
