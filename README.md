@@ -39,21 +39,25 @@ Você cola um link, escolhe se quer o vídeo, só o áudio ou o vídeo sem som, 
 
 - **Aba Cortar vídeo** (no PC e no celular): abra um vídeo ou áudio, assista, marque o começo e o fim na linha do tempo e salve só esse pedaço.
 - Corte **preciso** (exatamente onde você marcou) ou **rápido** (em segundos, sem perder qualidade), com ou sem som.
-- Funciona com os vídeos baixados e com qualquer outro arquivo do PC ou do celular.
+- Funciona com os vídeos baixados e com qualquer outro arquivo do PC ou do celular. No PC, uma galeria mostra tudo o que você baixou ou abriu no Woni.
+
+<img src="arte/prints/cortar.png" alt="Aba Cortar vídeo, com a linha do tempo e o trecho marcado" width="100%">
 
 ### Organizar
 
-- Lista com miniatura, progresso, velocidade e tempo restante de cada download.
-- Filtros por tipo (vídeo, áudio, mudo) e por status (em andamento, concluídos, com erro).
+- **Grade de miniaturas** com o tamanho que você quiser, ou **lista** com progresso, velocidade e tempo restante de cada download.
+- Menu lateral com tudo à mão: filtros por tipo (vídeo, áudio, mudo) e por status (em andamento, concluídos, com erro), o Cortar e as ações (parar, tentar de novo, remover, abrir a pasta).
 - Vários downloads ao mesmo tempo, com limite de velocidade se você quiser.
 - Histórico salvo entre uma sessão e outra, e **Tentar de novo** quando algo falha.
 - Erros explicados em linguagem simples, e não só a mensagem técnica.
+
+<img src="arte/prints/lista.png" alt="Downloads em lista, com tamanho e status" width="100%">
 
 <img src="arte/prints/adicionar-link.png" alt="Janela de adicionar link, com a qualidade e o modo" width="100%">
 
 ### Do seu jeito
 
-- **8 temas de cores** (Oceano, Turquesa, Esmeralda, Pôr do sol, Rosa, Uva, Âmbar e Grafite), cada um com aparência **clara, escura ou preta** (ótima para telas OLED), ou acompanhando o sistema.
+- **8 temas de cores** (Oceano, Turquesa, Esmeralda, Pôr do sol, Rosa, Uva, Âmbar e Grafite), cada um com aparência **clara, escura ou preta** (ótima para telas OLED), ou acompanhando o sistema. Tudo fica em **Ajustes > Aparência**.
 - **6 idiomas**: português, inglês, espanhol, francês, alemão e italiano. O Woni abre no idioma do sistema.
 - Fica perto do relógio do Windows e avisa quando um download termina.
 - Percebe quando você copia um link e oferece baixar. Também dá para arrastar o link para a janela.
@@ -85,13 +89,15 @@ Prefere sem instalar? Baixe o **`Woni.zip`**, extraia e abra o `Woni.exe`. O ffm
 2. Baixe o APK **`arm64-v8a`** (quase todos os celulares de 2017 para cá). Em aparelhos mais antigos, use o **`armeabi-v7a`**.
 3. Abra o arquivo e permita a instalação de apps desta fonte quando o Android pedir.
 
+Depois disso, o próprio app avisa quando sai uma versão nova.
+
 Os arquivos ficam em `Download/Woni`.
 
 ## Sempre atualizado
 
 Os sites mudam o tempo todo, e um downloader parado no tempo deixa de funcionar. Por isso o Woni:
 
-- avisa quando sai uma versão nova do app e se atualiza com um clique;
+- avisa quando sai uma versão nova do app: no Windows ele se atualiza com um clique e reabre sozinho; no Android, aparece um aviso para baixar a versão nova (ou toque em **Procurar atualização do app** em Ajustes);
 - avisa quando sai uma versão nova do yt-dlp e a baixa sem precisar reinstalar nada.
 
 ## Perguntas frequentes
