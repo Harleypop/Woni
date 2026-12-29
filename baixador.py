@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.4"
+APP_VERSAO = "2.5"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -807,6 +807,8 @@ def atualizar_app():
     script = os.path.join(pasta, "atualizar.ps1")
     with open(script, "w", encoding="utf-8-sig") as f:
         f.write(f"""$ErrorActionPreference = 'Continue'
+Get-ChildItem Env: | Where-Object {{ $_.Name -like '_MEI*' -or $_.Name -like '_PYI*' }} | ForEach-Object {{ Remove-Item -LiteralPath ('Env:' + $_.Name) }}
+$env:PYINSTALLER_RESET_ENVIRONMENT = '1'
 $log = {q(log)}
 function Anotar($t) {{ Add-Content -LiteralPath $log -Value ((Get-Date -Format 'HH:mm:ss') + ' ' + $t) -Encoding UTF8 }}
 Anotar 'esperando o Woni fechar'
@@ -848,9 +850,13 @@ if ($ok) {{
     # Sem janela (CREATE_NO_WINDOW), em grupo próprio e, se o Windows deixar, fora do "job" do Woni:
     # assim continua rodando depois que o Woni fecha.
     cmd = [ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script]
+    # O exe é PyInstaller --onefile: as variáveis _MEI*/_PYI* deste processo fariam o Woni novo
+    # procurar a pasta temporária do antigo (já apagada) e dar "Failed to load Python DLL".
+    ambiente = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_MEI", "_PYI"))}
+    ambiente["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
     for extra in (0x01000000, 0):  # CREATE_BREAKAWAY_FROM_JOB
         try:
-            subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW | 0x00000200 | extra, close_fds=True,
+            subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW | 0x00000200 | extra, close_fds=True, env=ambiente,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             break
         except OSError:
