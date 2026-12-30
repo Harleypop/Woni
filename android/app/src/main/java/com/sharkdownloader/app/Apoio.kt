@@ -29,8 +29,7 @@ object Ffmpeg {
             .filter { it.isFile && it.name.contains(".so") }
             .map { it.parentFile!!.absolutePath }
             .distinct()
-            .sortedBy { if (it.contains("ffmpeg")) 0 else 1 }
-            .reversed()
+            .sortedByDescending { if (it.contains("ffmpeg")) 0 else 1 }  // add(0): as do ffmpeg ficam na frente
             .forEach { pastas.add(0, it) }
         bibliotecas = pastas.joinToString(":")
     }
