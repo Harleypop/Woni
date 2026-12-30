@@ -290,6 +290,63 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun aviso(texto: String) = runOnUiThread { Toast.makeText(this@MainActivity, texto, Toast.LENGTH_SHORT).show() }
 
+        @Volatile private var progressoApp = ""
+
+        /** Baixa o APK da versão nova e abre o instalador do Android. */
+        @JavascriptInterface
+        fun instalarAtualizacao(url: String) {
+            if (progressoApp.startsWith("baixando")) return
+            progressoApp = "baixando 0"
+            Thread {
+                try {
+                    val pasta = java.io.File(cacheDir, "atualizacao").apply { mkdirs() }
+                    val apk = java.io.File(pasta, "Woni.apk")
+                    var con = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    con.instanceFollowRedirects = true
+                    con.connectTimeout = 15000; con.readTimeout = 30000
+                    con.setRequestProperty("User-Agent", "Woni-Android")
+                    val total = con.contentLengthLong
+                    con.inputStream.use { ent ->
+                        apk.outputStream().use { sai ->
+                            val buf = ByteArray(64 * 1024); var lido = 0L
+                            while (true) {
+                                val n = ent.read(buf); if (n < 0) break
+                                sai.write(buf, 0, n); lido += n
+                                if (total > 0) progressoApp = "baixando " + (lido * 100 / total)
+                            }
+                        }
+                    }
+                    progressoApp = "pronto"
+                    runOnUiThread { abrirInstalador(apk) }
+                } catch (e: Exception) {
+                    progressoApp = "erro " + (e.message ?: "")
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun progressoAtualizacao(): String = progressoApp
+
+        private fun abrirInstalador(apk: java.io.File) {
+            if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                progressoApp = "permissao"
+                tentar(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                return
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.arquivos", apk)
+            tentar(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+
+        /** Depois de dar a permissão de instalar, o usuário toca de novo e abre o instalador com o APK já baixado. */
+        @JavascriptInterface
+        fun abrirInstaladorBaixado(): Boolean {
+            val apk = java.io.File(java.io.File(cacheDir, "atualizacao"), "Woni.apk")
+            if (!apk.exists()) return false
+            runOnUiThread { abrirInstalador(apk) }
+            return true
+        }
+
         private fun tentar(intent: Intent) {
             try { startActivity(intent) } catch (_: Exception) { aviso("Nenhum app consegue abrir isso.") }
         }
