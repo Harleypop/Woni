@@ -326,10 +326,10 @@
 <div class="nova-versao" id="nova-versao" hidden>
   <div class="nv-caixa">
     <b id="nova-versao-txt"></b>
-    <div class="dica" style="margin:0">Toque em Baixar, abra o arquivo baixado e confirme a instalação. Se o Android disser que o app não é compatível, desinstale a versão atual e instale de novo (a lista do app é apagada, mas os arquivos continuam em Download/Woni).</div>
+    <div class="dica" style="margin:0">Toque em Atualizar: o Woni baixa a versão nova e abre o instalador. Se o Android disser que o app não é compatível, desinstale a versão atual e instale de novo (a lista do app é apagada, mas os arquivos continuam em Download/Woni).</div>
     <div class="linha" style="gap:8px;justify-content:flex-end">
       <button class="botao" type="button" id="nova-versao-fechar">Agora não</button>
-      <button class="botao primario" type="button" id="nova-versao-baixar">Baixar</button>
+      <button class="botao primario" type="button" id="nova-versao-baixar">Atualizar</button>
     </div>
   </div>
 </div>
@@ -1083,7 +1083,19 @@ async function procurarApp(manual) {
   $("#nova-versao").dataset.url = r.url; $("#nova-versao").hidden = false;
 }
 $("#procurar-app").onclick = () => procurarApp(true);
-$("#nova-versao-baixar").onclick = () => ponte.abrirLink($("#nova-versao").dataset.url);
+$("#nova-versao-baixar").onclick = () => {
+  const url = $("#nova-versao").dataset.url, b = $("#nova-versao-baixar");
+  if (!ponte.instalarAtualizacao || !/\.apk$/i.test(url)) { ponte.abrirLink(url); return; }
+  if (ponte.progressoAtualizacao() === "permissao" && ponte.abrirInstaladorBaixado()) return;
+  ponte.instalarAtualizacao(url); b.disabled = true;
+  const t = setInterval(() => {
+    const p = ponte.progressoAtualizacao();
+    if (p.startsWith("baixando")) { b.textContent = `Baixando… ${p.split(" ")[1]}%`; return; }
+    clearInterval(t); b.disabled = false; b.textContent = "Atualizar";
+    if (p === "permissao") toast("Permita instalar apps do Woni e toque em Atualizar de novo", 5000);
+    else if (p.startsWith("erro")) toast("Não deu para baixar a atualização. Confira a internet.", 4000);
+  }, 400);
+};
 $("#nova-versao-fechar").onclick = () => { $("#nova-versao").hidden = true; };
 setTimeout(() => procurarApp(false), 4000);
 setInterval(atualizarLista, 600);
