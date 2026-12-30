@@ -22,12 +22,15 @@ object Ffmpeg {
         val nativo = File(context.applicationInfo.nativeLibraryDir)
         binario = File(nativo, "libffmpeg.so").takeIf { it.exists() }
             ?: throw IllegalStateException("ffmpeg não encontrado no aparelho")
-        // As bibliotecas do ffmpeg (libavcodec etc.) são descompactadas pelo youtubedl-android.
+        // As bibliotecas do ffmpeg (libavcodec, librubberband…) e as que elas usam (libc++_shared.so,
+        // que fica no pacote do python) são descompactadas pelo youtubedl-android: entram todas as pastas com .so.
         val pastas = mutableListOf(nativo.absolutePath)
         context.noBackupFilesDir.walkTopDown().maxDepth(8)
-            .filter { it.isFile && it.name.startsWith("libavcodec") }
+            .filter { it.isFile && it.name.contains(".so") }
             .map { it.parentFile!!.absolutePath }
             .distinct()
+            .sortedBy { if (it.contains("ffmpeg")) 0 else 1 }
+            .reversed()
             .forEach { pastas.add(0, it) }
         bibliotecas = pastas.joinToString(":")
     }
