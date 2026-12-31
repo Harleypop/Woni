@@ -48,6 +48,15 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades da versão 2.7 (Android 1.10)
+
+- **Download começa mais rápido**: o link começa a ser lido assim que é colado, compartilhado ou detectado na área de
+  transferência. Ao clicar em Baixar (ou em Ver qualidades), o download usa essa leitura pronta em vez de abrir a página
+  de novo. Se os endereços do vídeo tiverem expirado (mais de 20 minutos), o yt-dlp lê o link de novo sozinho.
+- **Android guarda o cache do yt-dlp**: antes, a cada link ele baixava de novo o JavaScript do player do YouTube e
+  resolvia o desafio dele no QuickJS. Agora isso fica guardado entre um link e outro.
+- **Vídeos em pedaços** (HLS/DASH: X, Instagram, lives) baixam 4 pedaços de uma vez.
+
 ## Novidades da versão 2.0 (Android 1.8)
 
 Saíram, no PC e no celular, os recursos que não funcionaram bem nos testes:

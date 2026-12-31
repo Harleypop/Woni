@@ -1029,9 +1029,19 @@ document.addEventListener("drop", e => {
   const t = (d.getData("text/uri-list") || d.getData("text/plain") || "").split(/\s+/).find(x => /^https?:\/\//i.test(x)) || "";
   if (t) abrirAdicionar(t); else toast(tela === "cortar" ? "Para cortar, clique em Abrir vídeo" : "Solte um link de vídeo");
 });
+// Começa a ler o link assim que ele aparece no campo: quando clicar em Baixar, o download já sai lendo pronto.
+let preparado = "";
+function prepararLink(url) {
+  url = (url || "").trim();
+  if (!/^https?:\/\/\S+$/i.test(url) || url === preparado) return;
+  preparado = url;
+  const { modo, ...resto } = ajustes;
+  api("/api/preparar", { url, ajustes: resto }).catch(() => {});
+}
 function abrirAdicionar(url) {
   pintar(); abrir("#j-adicionar");
   if (url != null && url !== $("#url").value) { $("#url").value = url; limparQualidades(); }
+  prepararLink($("#url").value);
   setTimeout(() => $("#url").focus(), 0);
 }
 // Ctrl+V fora de um campo abre "Adicionar link" já com o link.
@@ -1092,7 +1102,10 @@ $("#ver-qualidades").onclick = async () => {
   } catch (err) { toast(err.message, 5000); }
   b.disabled = false; b.textContent = "Ver qualidades deste link";
 };
-$("#url").addEventListener("input", () => { if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades(); });
+$("#url").addEventListener("input", () => {
+  if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades();
+  clearTimeout(prepararLink.t); prepararLink.t = setTimeout(() => prepararLink($("#url").value), 250);
+});
 
 function extrasDoDownload(url) {
   const extras = {};
@@ -1124,6 +1137,8 @@ $("#colar").onclick = async () => {
   texto = texto.trim();
   if (!texto) { toast("Área de transferência vazia"); return; }
   $("#url").value = texto; $("#url").focus();
+  if (texto !== formatosUrl) limparQualidades();
+  prepararLink(texto);
 };
 $("#b-pasta").onclick = () => {
   const t = tarefas.find(t => selecionados.has(t.id) && t.pasta);
@@ -1458,6 +1473,7 @@ async function verificarLinkCopiado() {
   try { sessionStorage.setItem("woni:clip", texto); } catch {}
   $("#faixa-link-url").textContent = texto;
   $("#faixa-link").hidden = false;
+  prepararLink(texto); // se clicar em Baixar na faixa, a leitura já está adiantada
 }
 window.addEventListener("focus", verificarLinkCopiado);
 $("#faixa-link-fechar").onclick = () => $("#faixa-link").hidden = true;

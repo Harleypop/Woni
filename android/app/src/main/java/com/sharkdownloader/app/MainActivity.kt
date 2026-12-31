@@ -184,13 +184,20 @@ class MainActivity : Activity() {
             return ""
         }
 
+        /** Começa a ler o link assim que ele é colado: quando tocar em Baixar, o download já sai lendo pronto. */
+        @JavascriptInterface
+        fun preparar(url: String) {
+            val u = url.trim()
+            if (Regex("""^https?://\S+$""", RegexOption.IGNORE_CASE).matches(u)) Links.preparar(applicationContext, u)
+        }
+
         /** Lê as qualidades do link em segundo plano e devolve em window.formatosProntos(url, json). */
         @JavascriptInterface
         fun formatos(url: String, ajustes: String) {
             val aj = try { JSONObject(ajustes) } catch (_: Exception) { JSONObject() }
             Thread {
                 val r = try {
-                    Formatos.listar(url.trim(), aj)
+                    Formatos.listar(applicationContext, url.trim(), aj)
                 } catch (e: Throwable) {
                     val msg = Erros.limpar(e.message ?: e.javaClass.simpleName)
                     JSONObject().put("erro", Erros.explicar(msg))

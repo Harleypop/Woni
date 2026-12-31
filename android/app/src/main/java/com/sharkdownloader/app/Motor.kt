@@ -10,6 +10,7 @@ import java.util.concurrent.Executors
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        Links.limpar(this)
         Gerenciador.iniciar(this)
         Motor.iniciar(this)
     }

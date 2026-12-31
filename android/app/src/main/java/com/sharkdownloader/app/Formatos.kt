@@ -1,7 +1,5 @@
 package com.sharkdownloader.app
 
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,15 +28,8 @@ object Formatos {
         return txt(melhor, "url") ?: txt(info, "thumbnail")?.takeIf { it.startsWith("http") }
     }
 
-    fun listar(url: String, aj: JSONObject): JSONObject {
-        Motor.esperar()
-        val req = YoutubeDLRequest(url)
-        req.addOption("-J")
-        req.addOption("--no-playlist")
-        req.addOption("--flat-playlist")
-        req.addOption("--no-warnings")
-        val resposta = YoutubeDL.getInstance().execute(req, "formatos-${System.nanoTime()}") { _, _, _ -> }
-        val info = JSONObject(resposta.out.trim().lines().last { it.startsWith("{") })
+    fun listar(context: android.content.Context, url: String, aj: JSONObject): JSONObject {
+        val info = Links.ler(context, url).info!!
 
         val base = JSONObject().put("titulo", txt(info, "title") ?: url).put("miniatura", miniatura(info))
             .put("duracao", num(info, "duration"))

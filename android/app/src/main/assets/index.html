@@ -849,8 +849,19 @@ function duracao(s) {
   s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
-$("#url").addEventListener("input", () => { if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades(); });
-function usarLink(url) { $("#url").value = url; if (url !== formatosUrl) limparQualidades(); }
+// Começa a ler o link assim que ele aparece: quando tocar em Baixar, o download já sai lendo pronto.
+let preparado = "";
+function prepararLink(url) {
+  url = (url || "").trim();
+  if (!/^https?:\/\/\S+$/i.test(url) || url === preparado) return;
+  preparado = url;
+  try { ponte.preparar(url); } catch {}
+}
+$("#url").addEventListener("input", () => {
+  if (formatosUrl && $("#url").value.trim() !== formatosUrl) limparQualidades();
+  clearTimeout(prepararLink.t); prepararLink.t = setTimeout(() => prepararLink($("#url").value), 250);
+});
+function usarLink(url) { $("#url").value = url; if (url !== formatosUrl) limparQualidades(); prepararLink(url); }
 
 function extrasDoDownload(url) {
   const extras = {};
@@ -904,6 +915,7 @@ window.voltou = () => {
   try { sessionStorage.setItem("woni:clip", texto); } catch {}
   $("#faixa-link-url").textContent = texto;
   $("#faixa-link").hidden = false;
+  prepararLink(texto); // se tocar em Usar, a leitura já está adiantada
 };
 $("#faixa-link-fechar").onclick = () => $("#faixa-link").hidden = true;
 $("#faixa-link-usar").onclick = () => { usarLink($("#faixa-link-url").textContent); $("#faixa-link").hidden = true; };
