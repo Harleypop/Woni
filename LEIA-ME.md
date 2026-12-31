@@ -48,6 +48,13 @@ O YouTube e outros sites mudam com frequência, e o yt-dlp dentro do .exe fica c
 - **Botão "atualizar yt-dlp"** (em Ajustes): baixa a versão oficial mais recente para `%LOCALAPPDATA%\Woni\yt-dlp.zip`. Feche e abra o programa: ele passa a usar essa versão (o rodapé dos ajustes mostra "atualizado"). Se a versão baixada não carregar, o programa volta sozinho para a embutida.
 - **Gerar o .exe de novo**: rode `build.bat` outra vez. Ele atualiza o yt-dlp pelo pip antes de empacotar.
 
+## Novidades do Android 1.11
+
+- **O Python fica aberto**: antes, o app abria um Python novo (e carregava o yt-dlp de novo) para ler o link e outro
+  para baixar, e isso sozinho levava alguns segundos no celular. Agora um Python (`assets/motor.py`) abre junto com o app,
+  já com o yt-dlp e o extrator do YouTube carregados, e recebe os comandos pronto. Se ele não abrir ou cair, o app volta
+  sozinho para o jeito antigo (youtubedl-android).
+
 ## Novidades da versão 2.7 (Android 1.10)
 
 - **Download começa mais rápido**: o link começa a ser lido assim que é colado, compartilhado ou detectado na área de
