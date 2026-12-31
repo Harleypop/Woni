@@ -54,8 +54,10 @@ object Links {
                 req.addOption("--flat-playlist")
                 req.addOption("--no-warnings")
                 req.addOption("--cache-dir", cache(context))
-                val resposta = YoutubeDL.getInstance().execute(req, "ler-${System.nanoTime()}") { _, _, _ -> }
-                val texto = resposta.out.trim().lines().last { it.startsWith("{") }
+                val id = "ler-${System.nanoTime()}"
+                val saida = Interprete.rodar(context, req, id, null)
+                    ?: YoutubeDL.getInstance().execute(req, id) { _, _, _ -> }.out
+                val texto = saida.trim().lines().last { it.startsWith("{") }
                 val info = JSONObject(texto)
                 val unico = info.optString("_type", "video") == "video" && !info.has("entries") &&
                     (info.optJSONArray("formats")?.length() ?: 0) > 0

@@ -91,7 +91,7 @@ class Baixador(private val context: Context, private val t: Tarefa) {
 
     private fun executar(req: YoutubeDLRequest, infoArq: File) {
         var item = ""
-        YoutubeDL.getInstance().execute(req, t.id) { progresso: Float, eta: Long, linha: String ->
+        val aoLer = { progresso: Float, eta: Long, linha: String ->
             synchronized(t) {
                 rxItem.find(linha)?.let { item = "${it.groupValues[1]} de ${it.groupValues[2]}" }
                 rxDestino.find(linha)?.let { m ->
@@ -115,6 +115,11 @@ class Baixador(private val context: Context, private val t: Tarefa) {
                 }
                 t.parte = item
             }
+        }
+        // Primeiro o motor que já está aberto; se não estiver disponível, o youtubedl-android (abre um Python novo).
+        if (Interprete.rodar(context, req, t.id, aoLer) == null) {
+            if (t.parar) throw ErroExplicado("parado")
+            YoutubeDL.getInstance().execute(req, t.id) { p, e, l -> aoLer(p, e, l) }
         }
     }
 

@@ -35,6 +35,7 @@ object Motor {
                 FFmpeg.getInstance().init(app)
                 versao = YoutubeDL.getInstance().version(app)
                 pronto = true
+                Interprete.iniciar(app) // o Python já abre e carrega o yt-dlp antes do primeiro link
             } catch (e: Throwable) {
                 Log.e("Motor", "falha ao iniciar", e)
                 erro = "Não deu para preparar o yt-dlp: ${e.message}"
@@ -66,6 +67,7 @@ object Motor {
                 versao = YoutubeDL.getInstance().version(context)
                 context.getSharedPreferences("motor", Context.MODE_PRIVATE).edit()
                     .putLong("ultimaAtualizacao", System.currentTimeMillis()).apply()
+                if (status == YoutubeDL.UpdateStatus.DONE) Interprete.atualizado()
                 mensagemAtualizacao = if (status == YoutubeDL.UpdateStatus.DONE)
                     "yt-dlp atualizado para $versao." else "Você já está na versão mais recente ($versao)."
             } catch (e: Throwable) {
