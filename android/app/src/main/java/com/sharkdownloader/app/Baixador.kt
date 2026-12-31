@@ -38,7 +38,17 @@ class Baixador(private val context: Context, private val t: Tarefa) {
             val resultado = File(pasta, ".resultado.txt")
             val infoArq = File(pasta, ".info.txt")
             val sufixo = if (modo == "mudo") " (mudo)" else ""
-            executar(montar(t.url, File(pasta, "%(title).150B$sufixo [%(id)s].%(ext)s"), resultado, infoArq), infoArq)
+            // Link já lido quando foi colado: baixa direto do JSON, sem ler a página de novo.
+            val pronto = if (t.ajustes.optBoolean("playlist", false)) null else Links.pronto(t.url)
+            if (t.parar) { t.estado = "parado"; return }
+            pronto?.info?.let { info ->
+                synchronized(t) {
+                    info.optString("title").takeIf { it.isNotEmpty() && !info.isNull("title") }?.let { t.titulo = it }
+                    if (t.miniatura == null) t.miniatura = Formatos.miniatura(info)
+                }
+            }
+            val modelo = File(pasta, "%(title).150B$sufixo [%(id)s].%(ext)s")
+            executar(montar(t.url, modelo, resultado, infoArq, pronto?.arquivo), infoArq)
 
             synchronized(t) { t.estado = "processando"; t.velocidade = null; t.eta = null }
             val finais = if (resultado.exists()) resultado.readLines().filter { it.isNotBlank() }.distinct() else emptyList()
@@ -121,9 +131,14 @@ class Baixador(private val context: Context, private val t: Tarefa) {
 
     // ---------------------------------------------------------------- opções do yt-dlp
 
-    private fun montar(url: String, modelo: File, resultado: File, infoArq: File): YoutubeDLRequest {
+    private fun montar(url: String, modelo: File, resultado: File, infoArq: File, json: File?): YoutubeDLRequest {
         val aj = t.ajustes
         val req = YoutubeDLRequest(url)
+        // Se os endereços tiverem expirado, o próprio yt-dlp lê o link de novo (webpage_url) e baixa.
+        if (json != null) req.addOption("--load-info-json", json.absolutePath)
+        // Vídeos em pedaços (HLS/DASH: Twitter, Instagram, lives...) baixam 4 pedaços de uma vez.
+        req.addOption("-N", "4")
+        req.addOption("--cache-dir", Links.cache(context))
         req.addOption("-o", modelo.absolutePath)
         req.addOption("--windows-filenames")
         req.addOption("--no-mtime")

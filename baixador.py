@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 import cortador
 
 APP_NOME = "Woni"
-APP_VERSAO = "2.6"
+APP_VERSAO = "2.7"
 CONGELADO = getattr(sys, "frozen", False)
 try:
     from build_info import BUILD  # escrito pelo GitHub Actions (número do build)
@@ -148,6 +148,8 @@ def montar_opcoes(modo, aj):
         "no_warnings": True,
         "noprogress": True,
         "postprocessors": [],
+        # Vídeos em pedaços (HLS/DASH: Twitter, Instagram, lives...) baixam 4 pedaços de uma vez.
+        "concurrent_fragment_downloads": 4,
         # O YouTube exige um runtime de JavaScript: usa o primeiro que achar (deno.exe ao lado do .exe, ou instalado).
         "js_runtimes": {"deno": {}, "node": {}, "bun": {}, "quickjs": {}},
     }
@@ -489,9 +491,22 @@ def _baixar(tarefa):
 
             opcoes["progress_hooks"] = [progresso]
             opcoes["postprocessor_hooks"] = [pos_processo]
+            # Link já lido quando foi colado: baixa direto, sem ler a página de novo.
+            pronto = link_pronto(tarefa.url, aj) if opcoes.get("noplaylist") else None
+            if tarefa.parar:
+                return tarefa.update(estado="parado")
+            if pronto:
+                campos = {"titulo": pronto.info.get("title") or tarefa.titulo}
+                if not tarefa.miniatura and miniatura_de(pronto.info):
+                    campos["miniatura"] = miniatura_de(pronto.info)
+                tarefa.update(**campos)
             with yt_dlp.YoutubeDL(opcoes) as ydl:
                 ydl.add_post_processor(Finalizar(tarefa, tarefa.modo, formato), when="after_move")
-                cod = ydl.download([tarefa.url])
+                if pronto:
+                    # Se os endereços tiverem expirado, o próprio yt-dlp lê o link de novo e baixa.
+                    cod = ydl.download_with_info_file(pronto.arquivo)
+                else:
+                    cod = ydl.download([tarefa.url])
             if tarefa.arquivos:
                 total = sum(os.path.getsize(a) for a in tarefa.arquivos if os.path.exists(a))
                 tarefa.update(estado="ok", porcentagem=100.0, tamanho=total or tarefa.tamanho)
@@ -657,14 +672,102 @@ def atualizar_ytdlp():
 
 # ---------------------------------------------------------------- qualidades de um link
 
+# Ler o link (página, API e o JavaScript do YouTube) é a parte lenta antes de o download começar.
+# A interface pede essa leitura assim que o link é colado; o download e "Ver qualidades" reaproveitam
+# o resultado (o yt-dlp baixa direto do JSON, como no --load-info-json) em vez de ler tudo de novo.
+PASTA_LINKS = os.path.join(PASTA_DADOS, "links")
+VALIDADE_LINK = 20 * 60  # os endereços dos vídeos expiram; depois disso lê de novo
+LINKS = {}
+TRAVA_LINKS = threading.Lock()
+
+
+class LeituraLink:
+    def __init__(self):
+        self.pronto = threading.Event()
+        self.info = None
+        self.arquivo = None  # JSON do vídeo, para o download (só vídeo único)
+        self.erro = None
+        self.hora = time.time()
+
+    def valida(self):
+        return self.pronto.is_set() and not self.erro and time.time() - self.hora < VALIDADE_LINK
+
+
+def _chave_link(url, aj):
+    return url + "\n" + (aj.get("cookies") if aj.get("cookies") in NAVEGADORES else "")
+
+
+def _esquecer_link(chave, leitura):
+    with TRAVA_LINKS:
+        if LINKS.get(chave) is leitura:
+            del LINKS[chave]
+    if leitura.arquivo:
+        try:
+            os.remove(leitura.arquivo)
+        except OSError:
+            pass
+
+
+def ler_link(url, aj):
+    """Lê o link uma vez só: quem pedir o mesmo link enquanto lê espera essa leitura em vez de começar outra."""
+    chave = _chave_link(url, aj)
+    with TRAVA_LINKS:
+        velhas = [(k, l) for k, l in LINKS.items() if l.pronto.is_set() and not l.valida()]
+        leitura = LINKS.get(chave)
+        dono = leitura is None or (leitura.pronto.is_set() and not leitura.valida())
+        if dono:
+            leitura = LINKS[chave] = LeituraLink()
+    for k, l in velhas:
+        if l is not leitura:
+            _esquecer_link(k, l)
+    if dono:
+        opcoes = {"quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True,
+                  "extract_flat": "in_playlist", "js_runtimes": {"deno": {}, "node": {}, "bun": {}, "quickjs": {}}}
+        if aj.get("cookies") in NAVEGADORES:
+            opcoes["cookiesfrombrowser"] = (aj["cookies"],)
+        try:
+            with yt_dlp.YoutubeDL(opcoes) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if info.get("_type", "video") == "video" and info.get("formats"):
+                    os.makedirs(PASTA_LINKS, exist_ok=True)
+                    arquivo = os.path.join(PASTA_LINKS, uuid.uuid4().hex + ".json")
+                    with open(arquivo, "w", encoding="utf-8") as f:
+                        json.dump(ydl.sanitize_info(info), f)
+                    leitura.arquivo = arquivo
+            leitura.info = info
+        except Exception as e:  # noqa: BLE001 - quem esperava recebe o mesmo erro
+            leitura.erro = e
+            _esquecer_link(chave, leitura)
+        leitura.hora = time.time()
+        leitura.pronto.set()
+    leitura.pronto.wait()
+    if leitura.erro:
+        raise leitura.erro
+    return leitura
+
+
+def preparar_link(url, aj):
+    """Começa a ler o link em segundo plano (chamado quando o link é colado)."""
+    def ler():
+        try:
+            ler_link(url, aj)
+        except Exception:  # noqa: BLE001 - o erro aparece de novo no download
+            pass
+    threading.Thread(target=ler, daemon=True).start()
+
+
+def link_pronto(url, aj, espera=120):
+    """A leitura já feita (ou em andamento) deste link, para o download começar sem ler de novo."""
+    with TRAVA_LINKS:
+        leitura = LINKS.get(_chave_link(url, aj))
+    if leitura is None or not leitura.pronto.wait(espera) or not leitura.valida() or not leitura.arquivo:
+        return None
+    return leitura if os.path.isfile(leitura.arquivo) else None
+
+
 def listar_formatos(url, aj):
     """Lê o link sem baixar: título, miniatura e as qualidades disponíveis com o tamanho aproximado."""
-    opcoes = {"quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True,
-              "extract_flat": "in_playlist", "js_runtimes": {"deno": {}, "node": {}, "bun": {}, "quickjs": {}}}
-    if aj.get("cookies") in NAVEGADORES:
-        opcoes["cookiesfrombrowser"] = (aj["cookies"],)
-    with yt_dlp.YoutubeDL(opcoes) as ydl:
-        info = ydl.extract_info(url, download=False)
+    info = ler_link(url, aj).info
     base = {"titulo": info.get("title") or url, "miniatura": miniatura_de(info), "duracao": info.get("duration")}
     if info.get("_type") == "playlist" or info.get("entries") is not None:
         n = info.get("playlist_count") or len(list(info.get("entries") or []))
@@ -1033,6 +1136,11 @@ class Manipulador(BaseHTTPRequestHandler):
                     self.responder(400, {"erro": str(e)})
             elif rota == "/api/atualizar":
                 self.responder(200, atualizar_ytdlp())
+            elif rota == "/api/preparar":
+                url = str(dados.get("url", "")).strip()
+                if url.lower().startswith(("http://", "https://")) and " " not in url:
+                    preparar_link(url, dados.get("ajustes") or {})
+                self.responder(200, {"ok": True})
             elif rota == "/api/formatos":
                 url = str(dados.get("url", "")).strip()
                 if not url.lower().startswith(("http://", "https://")):
@@ -1213,6 +1321,7 @@ def main():
         _avisar_janela_aberta()
         return
 
+    shutil.rmtree(PASTA_LINKS, ignore_errors=True)  # leituras de links da última vez já expiraram
     import webview
     servidor = iniciar_servidor(0)  # porta livre
     registrar_instancia(servidor.server_address[1])
