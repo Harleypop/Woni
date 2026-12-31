@@ -123,6 +123,7 @@ object Gerenciador {
         alvo.filter { it.estado == "fila" || it.estado == "baixando" }.forEach {
             it.parar = true
             try { YoutubeDL.getInstance().destroyProcessById(it.id) } catch (_: Exception) {}
+            Interprete.parar(it.id)
             if (it.estado == "fila") it.estado = "parado"
         }
     }
